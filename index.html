@@ -76,6 +76,33 @@ body{min-height:100vh;padding:calc(10px + var(--safe-t)) 12px calc(24px + var(--
 input.mint{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:14px;outline:none}
 .toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);background:var(--teal);color:#07101a;font-weight:800;padding:8px 16px;border-radius:99px;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
+
+.sigcard{border-color:rgba(224,91,216,.55);box-shadow:0 0 18px rgba(224,91,216,.15)}
+.sigsum{display:flex;align-items:center;justify-content:space-between;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--card2)}
+.sigsum .sigcnt{display:flex;gap:12px;font-weight:800;font-size:17px}
+.sigsum .gc{color:var(--teal)} .sigsum .rc{color:#ff4d6d}
+.sigsum .sigword{font-weight:900;letter-spacing:1.2px;font-size:12.5px}
+.sigsum.hi{background:rgba(255,59,92,.16);border-color:#ff3b5c;box-shadow:0 0 14px rgba(255,59,92,.35)} .sigsum.hi .sigword{color:#ff6b86}
+.sigsum.mid{background:rgba(244,193,78,.1);border-color:rgba(244,193,78,.6)} .sigsum.mid .sigword{color:var(--gold)}
+.sigsum.lo .sigword{color:var(--teal)}
+.sigbar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin:8px 0;background:var(--card2)}
+.sigbar .gi{background:var(--teal)} .sigbar .ri{background:#ff3b5c}
+.siglist{border-radius:12px;padding:8px 10px;margin-top:8px}
+.siglist.red{background:rgba(255,59,92,.1);border:1px solid rgba(255,59,92,.55)}
+.siglist.green{background:rgba(45,226,192,.07);border:1px solid rgba(45,226,192,.4)}
+.sigh{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;font-weight:800;margin-bottom:4px;color:var(--hint)}
+.siglist.red .sigh{color:#ff6b86} .siglist.green .sigh{color:var(--teal)}
+.sigitem{padding:4px 0;font-size:14px;font-weight:600;line-height:1.3}
+.siglist.red .sigitem{color:#ffd3da} .siglist.red .sigitem.crit{color:#fff;background:rgba(255,59,92,.28);border-radius:8px;padding:5px 7px;margin:3px 0;font-weight:800}
+.sigitem.none{color:var(--hint)!important;font-weight:500;font-size:13px}
+.signot{color:var(--hint);font-size:11.5px;margin-top:8px;line-height:1.35}
+.sigdisc{color:var(--hint);font-size:11px;margin-top:8px;text-align:center;opacity:.85}
+.bbsvg{display:block;margin:8px auto 0;max-width:420px;background:radial-gradient(circle at 50% 50%,rgba(138,79,216,.12),transparent 70%);border-radius:12px;user-select:none}
+.bblegend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bbchip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.bbchip.on{border-color:var(--teal)} .bbchip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bbdet{margin-top:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:20px}
+.bbdet .bbt{font-size:14px;margin-bottom:3px} .bbbtn{display:flex;gap:8px;margin-top:8px} .bbbtn .btn{flex:1}
 </style></head>
 <body><div class="wrap" id="app">
   <div class="hdr">
@@ -137,6 +164,7 @@ function render(){
   var ch=el("span","chip "+cls(d.priceChange.h24),pct(d.priceChange.h24)+" 24h"); px.appendChild(ch);
   hdr.appendChild(px); m.appendChild(hdr);
 
+  var sgc=el("div","card sigcard"); sgc.id="signals"; m.appendChild(sgc);
   // CA
   var ca=el("div","card"); var cr=el("div","ca"); var code=el("code","mono",d.mint); cr.appendChild(code);
   var cb=el("button","btn pri","📋 Copy CA"); cb.onclick=function(){copy(d.mint)}; cr.appendChild(cb); ca.appendChild(cr); m.appendChild(ca);
@@ -173,6 +201,7 @@ function render(){
 
   // holders
   var hc=el("div","card"); hc.id="holders"; hc.appendChild(el("h3",null,"Holders")); var hs=el("div","skel"); hc.appendChild(hs); var hs2=el("div","skel"); hs2.style.marginTop="8px"; hc.appendChild(hs2); m.appendChild(hc);
+  var bbc=el("div","card"); bbc.id="bubbles"; m.appendChild(bbc);
 
   // pool
   var pc=el("div","card"); pc.id="poolcard"; pc.appendChild(el("h3",null,"Pool info"));
@@ -198,6 +227,7 @@ function render(){
 }
 
 function fillSections(){
+  setTimeout(function(){ try{ renderSignals() }catch(e){} },0);
   var d=data, a=$("#t-ath");
   if(a && d.ath){ a.textContent=""; a.appendChild(el("div","k","ATH market cap")); a.appendChild(el("div","v",usd(d.ath.mc)));
     a.appendChild(el("div","s",(d.ath.at?ago(d.ath.at)+" · ":"")+(d.ath.fromAthPct!=null?pct(d.ath.fromAthPct)+" from ATH":"")));
@@ -383,7 +413,7 @@ function load(manual){
   core(tf).then(function(c){
     var first=!data, keep=data; data=c;
     if(keep){ data.ath=keep.ath; data.holders=keep.holders; data.pump=keep.pump }
-    if(first||manual||!$("#chart")) render(); else setCandles();
+    if(first||manual||!$("#chart")) { render(); renderSignals(); renderBubble(); loadSignals(); loadBubble() } else setCandles();
     var jobs=[
       fetchAth(data).then(function(a){ data.ath=a }).catch(function(){ data.ath=data.ath||null }),
       fetchHolders(data).then(function(h){ data.holders=h }).catch(function(){}),
@@ -395,6 +425,174 @@ function load(manual){
     if(!data){ var m=$("#main"); m.textContent=""; var c=el("div","card err"); c.textContent=(e&&e.status===404)?"No Solana pair found for that address. Is it a listed token?":(e&&e.message==="rate"?"Slow down a sec — try again shortly.":"Couldn't load the stats. Try again."); var b=el("button","btn pri","Retry"); b.style.marginTop="12px"; b.onclick=function(){load()}; c.appendChild(document.createElement("br")); c.appendChild(b); m.appendChild(c) }
     else if(manual) toast("Refresh failed");
   });
+}
+
+
+/* ---------- Signals (green / red) ---------- */
+var SG={started:false,sig:null}, BB={started:false,b:null,err:false,sel:null,focus:null,key:"",nodes:null,links:null,fallback:false};
+function loadSignals(){
+  if(SG.started) return; SG.started=true;
+  function fb(){ rpc("getAccountInfo",[mint,{encoding:"jsonParsed"}]).then(function(r){ var i=(((r||{}).value||{}).data||{}).parsed; i=(i&&i.info)||null; if(!i) throw new Error("x");
+      SG.sig={mintRevoked:!i.mintAuthority,freezeRevoked:!i.freezeAuthority,source:"rpc",noBackend:true}; renderSignals() }).catch(function(){ SG.sig={none:true,noBackend:true}; renderSignals() }) }
+  function poll(n){ apiGet("signals/"+mint).then(function(s){ SG.sig=s; renderSignals(); if(!s.earlyReady&&n<14) setTimeout(function(){ poll(n+1) },7000) }).catch(function(){ if(!SG.sig) fb() }) }
+  poll(0);
+}
+function hcGrowth(c){
+  if(!c) return null; var k="dd_hc_"+mint, h=lsGet(k)||[], now=Date.now();
+  if(!h.length||now-h[h.length-1][0]>120000){ h.push([now,c]); if(h.length>30) h.shift(); lsSet(k,h) }
+  var old=null; for(var i=0;i<h.length;i++){ if(now-h[i][0]>=600000){ old=h[i]; break } }
+  if(!old||!old[1]) return null; return {pct:(c/old[1]-1)*100,mins:Math.round((now-old[0])/60000),from:old[1]};
+}
+function computeSignals(){
+  var d=data, G=[], R=[], N=[], S=SG.sig||{}, B=(BB.b&&!BB.fallback)?BB.b:null, H=d.holders, P=d.pump;
+  function g(t){G.push(t)} function r(t,crit){R.push({t:t,crit:!!crit})} function n(t){N.push(t)}
+  var mc=d.marketCap, liq=d.liquidityUsd;
+  // liquidity vs MC
+  if(mc&&liq!=null){ var lr=liq/mc*100; if(lr>=8) g("Liquidity is "+lr.toFixed(1)+"% of market cap ("+usd(liq)+")"); else if(lr<3) r("Thin liquidity: only "+lr.toFixed(1)+"% of market cap ("+usd(liq)+")"); else n("Liquidity "+lr.toFixed(1)+"% of MC (ok-ish)") } else n("Liquidity vs market cap");
+  // LP lock / curve / migration
+  if(P&&P.isPump){ if(P.complete) g("Graduated off the pump.fun curve"); else g("Still on the bonding curve (no LP to pull)") }
+  if(S.lp){ var lk=S.lp.lockedPct; if(P&&P.isPump&&!P.complete){} else if(lk>=90) g("LP "+lk.toFixed(0)+"% locked/burned"); else if(lk<50) r("LP only "+lk.toFixed(0)+"% locked — liquidity can be pulled",lk<10) } else if(!(P&&P.isPump&&!P.complete)) n("LP lock / burn");
+  // authorities
+  if(S.mintRevoked===true) g("Mint authority revoked (supply can't be inflated)"); else if(S.mintRevoked===false) r("Mint authority still active — dev can mint more",true); else n("Mint authority");
+  if(S.freezeRevoked===true) g("Freeze authority revoked"); else if(S.freezeRevoked===false) r("Freeze authority active — wallets can be frozen",true); else n("Freeze authority");
+  if(S.rugged) r("RugCheck marks this token as rugged",true);
+  if(S.transferFee) r("Token charges a transfer fee",false);
+  if(S.insiders) r("Linked insider wallets detected"+(S.insiderNetworks?" ("+S.insiderNetworks+" network"+(S.insiderNetworks>1?"s":"")+")":""));
+  (S.risks||[]).forEach(function(x){ if(x.level==="danger"&&!/mint|freeze|lp|liquidity/i.test(x.name||"")) r("RugCheck: "+x.name+(x.value?" ("+x.value+")":"")) });
+  // dev %
+  var dev=(H&&H.dev!=null)?H.dev:null; if(dev==null&&B){ B.nodes.forEach(function(x){ if(x.tag==="dev") dev=x.pct }); }
+  if(dev!=null){ if(dev>10) r("Dev holds "+dev.toFixed(1)+"% of supply",dev>25); else if(dev>5) r("Dev holds "+dev.toFixed(1)+"% of supply"); else if(dev<0.5) g("Dev holds ~"+dev.toFixed(2)+"%"); else g("Dev holds only "+dev.toFixed(1)+"%") } else n("Dev holding");
+  // top 10
+  var t10=H?H.top10:(B?B.top10:null);
+  if(t10!=null){ if(t10>50) r("Top 10 wallets hold "+t10.toFixed(0)+"% of supply",t10>70); else if(t10>35) r("Top 10 wallets hold "+t10.toFixed(0)+"% of supply"); else if(t10<20) g("Top 10 hold just "+t10.toFixed(0)+"% — well spread"); else n("Top 10 hold "+t10.toFixed(0)+"% (middling)") } else n("Top-10 concentration");
+  // bundles / snipers
+  var E=S.early; if(E&&E.launchBuyers!=null){ var lb=E.launchBuyers; if(lb>=6) r("Bundled launch: "+lb+" wallets bought in the launch block",true); else if(lb>=3) r(lb+" wallets bought in the launch block (possible bundle)"); else g("No launch bundle ("+lb+" same-block buyer"+(lb===1?"":"s")+")") } else if(S.earlyReady===false&&S.source) n("Launch bundle / snipers (scanning…)"); else n("Launch bundle / snipers");
+  // holder count + growth
+  var hc=S.holders||(H&&H.count)||(B&&B.holderTotal)||null;
+  if(hc){ if(hc<15) r("Only "+num(hc)+" holders"); else if(hc>=100) g(num(hc)+" holders"); else if(hc>=40) g(num(hc)+" holders (growing base)"); else n(num(hc)+" holders");
+    var gr=hcGrowth(hc); if(gr){ if(gr.pct>=10) g("Holders up "+gr.pct.toFixed(0)+"% in "+gr.mins+"m"); else if(gr.pct<=-5) r("Holders down "+Math.abs(gr.pct).toFixed(0)+"% in "+gr.mins+"m") } } else n("Holder count");
+  // buy / sell pressure (1h)
+  var t1=d.txns.h1||{}, bu=t1.buys||0, se=t1.sells||0;
+  if(bu+se>=10){ if(bu>se*1.3&&bu>=8) g("Buy pressure 1h: "+bu+" buys / "+se+" sells"); else if(se>bu*1.3&&se>=8) r("Sell pressure 1h: "+se+" sells / "+bu+" buys"); else n("Buys/sells 1h: "+bu+" / "+se) } else n("Buy/sell pressure (too little 1h activity)");
+  // volume vs MC
+  var v1=d.volume.h1; if(mc&&v1!=null){ var vr=v1/mc; if(vr>=0.4) g("1h volume is "+(vr*100).toFixed(0)+"% of market cap"+(vr>=1?" (very hot)":"")); else if(vr<0.01&&(d.ageSec||0)>3600) r("Volume dried up: 1h volume only "+(vr*100).toFixed(1)+"% of MC") }
+  // ATH distance
+  if(d.ath&&d.ath.fromAthPct!=null){ var f=d.ath.fromAthPct; if(f<=-60) r("Down "+Math.abs(f).toFixed(0)+"% from ATH",f<=-85); else if(f>=-20) g("Near ATH ("+f.toFixed(0)+"% from the top)"); else n("Down "+Math.abs(f).toFixed(0)+"% from ATH") } else n("Distance from ATH");
+  // age
+  if(d.ageSec!=null){ if(d.ageSec<900) r("Brand new: only "+age(d.ageSec)+" old"); else if(d.ageSec>=86400) g("Survived "+age(d.ageSec)); }
+  // dev's last coin
+  var dl=P&&P.dev; if(dl){ if(dl.status==="ok"&&dl.athMc!=null){ if(dl.athMc>=30000) g("Dev's last coin $"+dl.symbol+" hit "+usd(dl.athMc)+" MC"); else if(dl.athMc<8000) r("Dev's last coin $"+dl.symbol+" topped out at "+usd(dl.athMc)); else n("Dev's last coin $"+dl.symbol+" peaked "+usd(dl.athMc)) } else if(dl.status==="first") n("Dev's first coin") }
+  // socials
+  var sc=Object.keys(d.socials||{}).length+(d.websites&&d.websites.length?1:0); if(sc>=2) g("Has socials/site ("+sc+" links)"); else if(sc===1) n("Only 1 social link"); else r("No socials or website listed");
+  // bubble map clusters
+  if(B&&B.linksReady){ var cl=(B.clusters||[]).slice().sort(function(a,b){return b.pct-a.pct}); if(cl.length&&cl[0].pct>=15) r(cl[0].size+" linked wallets hold "+cl[0].pct.toFixed(1)+"% together",cl[0].pct>=30); else if(cl.length) g("No big linked groups (largest "+cl[0].pct.toFixed(1)+"%, "+cl[0].size+" wallets)"); else g("No linked wallet groups found among top holders");
+    if(cl.length>=3&&cl.reduce(function(s,x){return s+x.pct},0)>=30&&cl[0].pct<15) r(cl.length+" wallet clusters hold "+cl.reduce(function(s,x){return s+x.pct},0).toFixed(0)+"% combined") } else n("Linked wallets (bubble map "+(BB.err?"needs the Den server":"scanning…")+")");
+  // smart wallets
+  if(E&&E.smartEarly!=null){ if(E.smartEarly>0) g(E.smartEarly+" smart wallet"+(E.smartEarly>1?"s":"")+" bought early (best hit "+E.smartBest+" past winners)"); }
+  if(S.smartHolding>0) g(S.smartHolding+" smart wallet"+(S.smartHolding>1?"s":"")+" among top holders");
+  if(S.smartList===false||!S.source) n("Smart wallets"); 
+  return {G:G,R:R,N:N};
+}
+function renderSignals(){
+  var c=$("#signals"); if(!c||!data) return; c.textContent="";
+  var s=computeSignals(), gN=s.G.length, rN=s.R.length, crit=s.R.some(function(x){return x.crit});
+  var lvl=(crit||rN>=4)?"hi":(rN>=1?"mid":"lo"), word=lvl==="hi"?"HIGH RISK":(lvl==="mid"?"CAUTION":(gN>=4?"LOOKS CLEAN":"NOT ENOUGH DATA"));
+  var h=el("h3"); h.appendChild(el("span",null,"Signals")); h.appendChild(el("span",null,"auto-checked")); c.appendChild(h);
+  var sum=el("div","sigsum "+lvl); var a=el("div","sigcnt"); var gg=el("span","gc","✅ "+gN+" green"); var rr=el("span","rc","🚩 "+rN+" red"); a.appendChild(gg); a.appendChild(rr); sum.appendChild(a);
+  sum.appendChild(el("div","sigword",word)); c.appendChild(sum);
+  var bar=el("div","sigbar"); var gi=el("i","gi"); var ri=el("i","ri"); var tt=Math.max(1,gN+rN); gi.style.width=(gN/tt*100)+"%"; ri.style.width=(rN/tt*100)+"%"; bar.appendChild(gi); bar.appendChild(ri); c.appendChild(bar);
+  var rb=el("div","siglist red"); rb.appendChild(el("div","sigh","🚩 Red flags"));
+  if(!rN) rb.appendChild(el("div","sigitem none","None found in the checks that ran")); s.R.forEach(function(x){ rb.appendChild(el("div","sigitem"+(x.crit?" crit":""),"🚩 "+x.t)) }); c.appendChild(rb);
+  var gb=el("div","siglist green"); gb.appendChild(el("div","sigh","✅ Green lights"));
+  if(!gN) gb.appendChild(el("div","sigitem none","None yet")); s.G.forEach(function(x){ gb.appendChild(el("div","sigitem","✅ "+x)) }); c.appendChild(gb);
+  if(s.N.length){ var nb=el("div","signot"); nb.textContent="Neutral / not checked: "+s.N.join(" · "); c.appendChild(nb) }
+  c.appendChild(el("div","sigdisc","Automated checks on public data — not financial advice. Do your own research."));
+}
+
+/* ---------- Bubble map ---------- */
+var PAL=["#2de2c0","#e05bd8","#f4c14e","#5b9bff","#ff7a45","#9be15d","#b48cff","#ff5c8a"], BW=340, BH=360;
+function loadBubble(){
+  if(BB.started) return; BB.started=true;
+  function poll(i){ apiGet("bubblemap/"+mint).then(function(b){ BB.b=b; BB.fallback=false; renderBubble(); renderSignals(); if(!b.linksReady&&i<20) setTimeout(function(){ poll(i+1) },5000) })
+    .catch(function(){ BB.err=true; renderBubble(); renderSignals() }) }
+  poll(0);
+}
+function bbSource(){
+  if(BB.b&&!BB.fallback) return BB.b;
+  var H=data&&data.holders; if(H&&H.holders&&H.holders.length){ return {fallback:true,linksReady:true,complete:false,nodes:H.holders.map(function(x){ return {id:x.addr,short:x.short,pct:x.pct,kind:"wallet",tag:x.tag||undefined} }),links:[],clusters:[],top10:H.top10} }
+  return null;
+}
+function bbLayout(src){
+  var key=src.nodes.length+"|"+(src.links||[]).length+"|"+src.linksReady+"|"+(src.fallback?1:0); if(BB.key===key&&BB.nodes) return; BB.key=key;
+  var old={}; (BB.nodes||[]).forEach(function(o){ old[o.id]=o });
+  var mw=0.01; src.nodes.forEach(function(x){ if(x.kind==="wallet"&&x.pct>mw) mw=x.pct });
+  var sp=0; src.nodes.forEach(function(x){ sp+=x.pct }); var k=Math.min(30/Math.sqrt(mw)*1.6,Math.sqrt(0.30*BW*BH/(Math.PI*Math.max(sp,1)))), cl={}; (src.clusters||[]).forEach(function(c,i){ var a=i/Math.max(1,src.clusters.length)*Math.PI*2; cl[c.id]={x:BW/2+Math.cos(a)*85,y:BH/2+Math.sin(a)*85} });
+  var nodes=src.nodes.map(function(x,i){ var o=old[x.id], a=i*2.399, rr=10+i*3.2, t=cl[x.cluster];
+    var r=Math.max(5,Math.min(44,Math.sqrt(x.pct)*k));
+    return {id:x.id,short:x.short,pct:x.pct,kind:x.kind,label:x.label,tag:x.tag,cluster:x.cluster,r:r,x:o?o.x:(t?t.x+Math.cos(a)*20:BW/2+Math.cos(a)*rr),y:o?o.y:(t?t.y+Math.sin(a)*20:BH/2+Math.sin(a)*rr),vx:0,vy:0} });
+  var idx={}; nodes.forEach(function(n){ idx[n.id]=n });
+  var links=(src.links||[]).map(function(l){ return {a:idx[l.a],b:idx[l.b],w:l.w,d:l.d} }).filter(function(l){ return l.a&&l.b });
+  BB.nodes=nodes; BB.links=links; BB.cl=cl; BB.fixed=null;
+  bbTick(old&&Object.keys(old).length?120:320);
+}
+function bbTick(n){
+  var N=BB.nodes, L=BB.links, C=BB.cl;
+  for(var it=0;it<n;it++){
+    for(var i=0;i<N.length;i++){ var a=N[i];
+      for(var j=i+1;j<N.length;j++){ var b=N[j], dx=b.x-a.x, dy=b.y-a.y, d=Math.sqrt(dx*dx+dy*dy)||.01, mn=a.r+b.r+3;
+        var f=d<mn?(mn-d)*.5:(60/(d*d))*0; if(d<mn){ var ux=dx/d*f, uy=dy/d*f; if(a!==BB.fixed){a.x-=ux;a.y-=uy} if(b!==BB.fixed){b.x+=ux;b.y+=uy} } }
+      if(a!==BB.fixed){ var t=C[a.cluster]; a.vx+=(BW/2-a.x)*.004; a.vy+=(BH/2-a.y)*.004; if(t){ a.vx+=(t.x-a.x)*.012; a.vy+=(t.y-a.y)*.012 } } }
+    L.forEach(function(l){ if(!l.d) return; var dx=l.b.x-l.a.x, dy=l.b.y-l.a.y, d=Math.sqrt(dx*dx+dy*dy)||.01, tg2=l.a.r+l.b.r+6, f=(d-tg2)*.02, ux=dx/d*f, uy=dy/d*f;
+      if(l.a!==BB.fixed){l.a.vx+=ux;l.a.vy+=uy} if(l.b!==BB.fixed){l.b.vx-=ux;l.b.vy-=uy} });
+    N.forEach(function(a){ if(a===BB.fixed){a.vx=a.vy=0;return} a.vx*=.8; a.vy*=.8; a.x+=a.vx; a.y+=a.vy; a.x=Math.max(a.r+2,Math.min(BW-a.r-2,a.x)); a.y=Math.max(a.r+2,Math.min(BH-a.r-2,a.y)) });
+  }
+}
+var SVGNS="http://www.w3.org/2000/svg";
+function sv(tag,attrs){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); return e }
+function bbColor(n){ if(n.kind!=="wallet") return "#5b648f"; if(n.cluster) return PAL[(n.cluster-1)%PAL.length]; return "#7f8bd1" }
+function renderBubble(){
+  var c=$("#bubbles"); if(!c) return; c.textContent="";
+  var src=bbSource(), h=el("h3"); h.appendChild(el("span",null,"Bubblemap")); h.appendChild(el("span",null,src?(src.fallback?"top holders":"top "+src.nodes.filter(function(x){return x.kind==="wallet"}).length+" wallets"):"")); c.appendChild(h);
+  if(!src){ c.appendChild(el("div","err",(BB.err?"Bubble map unavailable right now.":"Building bubble map…"))); if(!BB.err){ var sk=el("div","skel"); sk.style.height="200px"; c.appendChild(sk) } return }
+  bbLayout(src);
+  var wal=src.nodes.filter(function(x){return x.kind==="wallet"}), st=el("div","row4"); 
+  function cell(k,v,s){ var x=el("div","cell"); x.appendChild(el("div","k",k)); x.appendChild(el("div","v",v)); if(s) x.appendChild(el("div","s",s)); st.appendChild(x) }
+  var cls2=(src.clusters||[]).slice().sort(function(a,b){return b.pct-a.pct});
+  cell("Top 10",(src.top10!=null?src.top10.toFixed(1):"—")+"%","excl. pools"); cell("Wallets",src.walletPct!=null?src.walletPct.toFixed(1)+"%":"—","shown"); cell("Pools/burn",src.excludedPct!=null?src.excludedPct.toFixed(1)+"%":"—","not counted"); cell("Clusters",src.linksReady?String(cls2.length):"…",cls2.length?"max "+cls2[0].pct.toFixed(1)+"%":"");
+  c.appendChild(st);
+  var svg=sv("svg",{viewBox:"0 0 "+BW+" "+BH,width:"100%"}); svg.setAttribute("class","bbsvg");
+  var gh=sv("g",{}), gl=sv("g",{}), gn=sv("g",{}); svg.appendChild(gh); svg.appendChild(gl); svg.appendChild(gn);
+  var halos={}, lines=[], gs={};
+  cls2.forEach(function(cl){ var hc=sv("circle",{fill:PAL[(cl.id-1)%PAL.length],"fill-opacity":".07",stroke:PAL[(cl.id-1)%PAL.length],"stroke-opacity":".35","stroke-dasharray":"3 3"}); gh.appendChild(hc); halos[cl.id]=hc });
+  BB.links.forEach(function(l){ var ln=sv("line",{stroke:l.d?"#cfe9ff":"#6b78c9","stroke-opacity":l.d?".75":".25","stroke-width":l.d?String(1+Math.min(l.w,6)*.45):"1"}); if(!l.d) ln.setAttribute("stroke-dasharray","2 3"); gl.appendChild(ln); lines.push([l,ln]) });
+  BB.nodes.forEach(function(n){ var g2=sv("g",{}); g2.style.touchAction="none"; g2.style.cursor="pointer";
+    var col=bbColor(n), ci=sv("circle",{r:n.r,fill:col,"fill-opacity":n.kind==="wallet"?".55":".35",stroke:n.tag==="dev"?"#f4c14e":col,"stroke-width":n.tag==="dev"?"3":"1.5"}); if(n.kind!=="wallet") ci.setAttribute("stroke-dasharray","4 3"); g2.appendChild(ci);
+    if(n.r>=13){ var tx=sv("text",{"text-anchor":"middle",dy:"3.5",fill:"#fff","font-size":n.r>=22?"11":"9","font-weight":"700","pointer-events":"none"}); tx.textContent=n.pct.toFixed(n.pct>=10?0:1)+"%"; g2.appendChild(tx) }
+    if(n.kind!=="wallet"||n.tag==="dev"){ var lb=sv("text",{"text-anchor":"middle",dy:String(-n.r-3),fill:n.tag==="dev"?"#f4c14e":"#9aa3d6","font-size":"8.5","font-weight":"700","pointer-events":"none"}); lb.textContent=n.tag==="dev"?"DEV":(n.label||n.kind); g2.appendChild(lb) }
+    gn.appendChild(g2); gs[n.id]=g2;
+    var down=null; g2.addEventListener("pointerdown",function(ev){ ev.preventDefault(); try{g2.setPointerCapture(ev.pointerId)}catch(e){} down={x:ev.clientX,y:ev.clientY,moved:false}; BB.fixed=n });
+    g2.addEventListener("pointermove",function(ev){ if(!down) return; if(Math.abs(ev.clientX-down.x)+Math.abs(ev.clientY-down.y)>5) down.moved=true; if(!down.moved) return; var rc=svg.getBoundingClientRect(), sc=BW/rc.width; n.x=Math.max(n.r,Math.min(BW-n.r,(ev.clientX-rc.left)*sc)); n.y=Math.max(n.r,Math.min(BH-n.r,(ev.clientY-rc.top)*sc)); bbTick(4); paint() });
+    g2.addEventListener("pointerup",function(ev){ var mv=down&&down.moved; down=null; BB.fixed=null; if(!mv){ BB.sel=BB.sel===n.id?null:n.id; renderBubble() } else bbTick(30), paint() });
+    g2.addEventListener("pointercancel",function(){ down=null; BB.fixed=null }); });
+  function paint(){
+    BB.nodes.forEach(function(n){ gs[n.id].setAttribute("transform","translate("+n.x.toFixed(1)+","+n.y.toFixed(1)+")") });
+    lines.forEach(function(p){ p[1].setAttribute("x1",p[0].a.x); p[1].setAttribute("y1",p[0].a.y); p[1].setAttribute("x2",p[0].b.x); p[1].setAttribute("y2",p[0].b.y) });
+    cls2.forEach(function(cl){ var m2=BB.nodes.filter(function(n){return n.cluster===cl.id}); if(!m2.length) return; var cx=0,cy=0; m2.forEach(function(n){cx+=n.x;cy+=n.y}); cx/=m2.length; cy/=m2.length; var rr=0; m2.forEach(function(n){ rr=Math.max(rr,Math.hypot(n.x-cx,n.y-cy)+n.r+6) }); halos[cl.id].setAttribute("cx",cx); halos[cl.id].setAttribute("cy",cy); halos[cl.id].setAttribute("r",rr) });
+  }
+  var fo=BB.focus; if(fo||BB.sel){ BB.nodes.forEach(function(n){ var on=(!fo||n.cluster===fo)&&(!BB.sel||true); gs[n.id].style.opacity=(fo&&n.cluster!==fo)?".25":"1" }); }
+  if(BB.sel&&gs[BB.sel]){ gs[BB.sel].firstChild.setAttribute("stroke","#fff"); gs[BB.sel].firstChild.setAttribute("stroke-width","3") }
+  paint(); c.appendChild(svg);
+  if(cls2.length){ var lg=el("div","bblegend"); cls2.forEach(function(cl){ var chip=el("span","bbchip"+(BB.focus===cl.id?" on":"")); var dot=el("i"); dot.style.background=PAL[(cl.id-1)%PAL.length]; chip.appendChild(dot); chip.appendChild(document.createTextNode(cl.size+" wallets · "+cl.pct.toFixed(1)+"%")); chip.onclick=function(){ BB.focus=BB.focus===cl.id?null:cl.id; renderBubble() }; lg.appendChild(chip) }); c.appendChild(lg) }
+  var det=el("div","bbdet"); var sel=null; BB.nodes.forEach(function(n){ if(n.id===BB.sel) sel=n });
+  if(sel){ var ttl=el("div","bbt"); ttl.appendChild(el("b","mono",sel.short)); ttl.appendChild(document.createTextNode(" · "+sel.pct.toFixed(2)+"% of supply")); if(sel.tag==="dev") ttl.appendChild(el("span","tag","DEV")); det.appendChild(ttl);
+    if(sel.kind!=="wallet") det.appendChild(el("div","cmeta",(sel.label||sel.kind)+" — not counted in concentration"));
+    if(sel.cluster){ var ci2=null; cls2.forEach(function(x){ if(x.id===sel.cluster) ci2=x }); if(ci2) det.appendChild(el("div","cmeta","Cluster "+ci2.id+": "+ci2.size+" linked wallets hold "+ci2.pct.toFixed(1)+"% together")) }
+    var nl=0,sl=0; BB.links.forEach(function(l){ if(l.a===sel||l.b===sel){ nl++; if(l.d) sl++ } }); if(src.linksReady) det.appendChild(el("div","cmeta",nl?(nl+" link"+(nl>1?"s":"")+" to other holders ("+sl+" direct transfer/funding)"):"No links to other top holders"));
+    var bt=el("div","bbbtn"); var b1=el("button","btn","📋 Copy"); b1.onclick=function(){ copy(sel.id) }; var b2=el("button","btn","Solscan ↗"); b2.onclick=function(){ openLink("https://solscan.io/account/"+sel.id) }; bt.appendChild(b1); bt.appendChild(b2); det.appendChild(bt) }
+  else det.appendChild(el("div","cmeta","Tap a bubble for details · drag to move · tap a cluster chip to focus it"));
+  c.appendChild(det);
+  var note=src.fallback?"Links & clusters need the Den server — showing top holders only.":(!src.linksReady?"Scanning transfers between wallets… links appear shortly.":(src.complete===false?"Top holders only (very large holder base) — clusters may be partial.":"Lines = direct transfers/funding between holders; faint dashed = shared group transactions. Bubble size = % of supply."));
+  c.appendChild(el("div","cmeta",note));
 }
 
 function start(){
