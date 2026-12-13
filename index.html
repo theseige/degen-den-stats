@@ -377,7 +377,7 @@ function getJSON(u,tries){ tries=tries||0; var go=(u.indexOf("geckoterminal")>=0
   return go.then(function(){ return fetch(u,{cache:"no-store"}) }).then(function(r){ if((r.status===429||r.status>=500)&&tries<1) return new Promise(function(res){setTimeout(res,2500)}).then(function(){ return getJSON(u,tries+1) }); if(r.status===429) throw new Error("rate"); if(!r.ok) throw Object.assign(new Error("http"),{status:r.status}); return r.json() },
    function(e){ if(tries<1) return new Promise(function(res){setTimeout(res,2500)}).then(function(){ return getJSON(u,tries+1) }); throw e }) }
 var apiReady=null;
-function backend(){ if(apiReady===null){ apiReady=fetch("api/health",{cache:"no-store"}).then(function(r){ return r.ok?r.json():null }).then(function(j){ return !!(j&&j.ok===true) }).catch(function(){ return false }) } return apiReady }
+function backend(){ if(apiReady===null){ apiReady=(/github\.io$/.test(location.hostname)?Promise.resolve(false):fetch("api/health",{cache:"no-store"}).then(function(r){ return r.ok?r.json():null }).then(function(j){ return !!(j&&j.ok===true) }).catch(function(){ return false })) } return apiReady }
 function apiGet(path){ return backend().then(function(ok){ if(!ok) throw new Error("nobackend"); return fetch("api/"+path,{cache:"no-store"}) }).then(function(r){ if(!r.ok) throw new Error("api"+r.status); return r.json() }) }
 function rpc(method,params){
   var i=0;
