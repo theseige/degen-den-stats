@@ -175,7 +175,7 @@ function render(){
   var hc=el("div","card"); hc.id="holders"; hc.appendChild(el("h3",null,"Holders")); var hs=el("div","skel"); hc.appendChild(hs); var hs2=el("div","skel"); hs2.style.marginTop="8px"; hc.appendChild(hs2); m.appendChild(hc);
 
   // pool
-  var pc=el("div","card"); pc.appendChild(el("h3",null,"Pool info"));
+  var pc=el("div","card"); pc.id="poolcard"; pc.appendChild(el("h3",null,"Pool info"));
   function kv(k,v,onclick){var r=el("div","kv"); r.appendChild(el("span",null,k)); var x=el("span","mono",v); if(onclick){x.style.cursor="pointer";x.onclick=onclick} r.appendChild(x); pc.appendChild(r)}
   kv("DEX",(d.pool.dex||"—")+(d.pool.labels&&d.pool.labels.length?" ("+d.pool.labels.join(", ")+")":""));
   kv("Pair",d.pool.quote?"vs "+d.pool.quote:"—");
@@ -203,16 +203,24 @@ function fillSections(){
     a.appendChild(el("div","s",(d.ath.at?ago(d.ath.at)+" · ":"")+(d.ath.fromAthPct!=null?pct(d.ath.fromAthPct)+" from ATH":"")));
     if(d.ath.fromAthPct!=null){ a.children[2].className="s "+cls(d.ath.fromAthPct) } }
   else if(a && d.sections && d.sections.ath!=="ok"){ a.textContent=""; a.appendChild(el("div","k","ATH market cap")); a.appendChild(el("div","v","—")); }
+  var P=d.pump, dv=$("#t-dev");
+  if(P&&P.isPump&&dv){ dv.textContent=""; dv.appendChild(el("div","k","Dev's last coin")); var x=P.dev||{};
+    if(x.status==="ok"){ dv.appendChild(el("div","v","$"+x.symbol)); dv.appendChild(el("div","s","ATH "+usd(x.athMc)+" MC"+(x.count?" · "+x.count+" coins":""))) }
+    else if(x.status==="first"){ dv.appendChild(el("div","v","none")); dv.appendChild(el("div","s","first coin by this dev")) }
+    else { dv.appendChild(el("div","v","unknown")) } }
+  var pcard=$("#poolcard");
+  if(pcard&&P&&P.isPump){ pcard.querySelectorAll(".pumprow").forEach(function(n){n.remove()});
+    [["Launchpad","pump.fun"],["Bonding curve",P.complete?"graduated ✅":"in progress"],["Creator",P.creator||"—"]].forEach(function(kvp){ var r=el("div","kv pumprow"); r.appendChild(el("span",null,kvp[0])); r.appendChild(el("span","mono",kvp[1])); pcard.appendChild(r) }) }
   var t=$("#t-top10"); var H=d.holders;
   if(t){ t.textContent=""; t.appendChild(el("div","k","Top 10 holders"));
-    if(H){ t.appendChild(el("div","v"+(H.concentrated?" down":""),H.top10.toFixed(1)+"%")); t.appendChild(el("div","s","excl. pools / curve")); if(H.concentrated) t.classList.add("warn") }
+    if(H){ t.appendChild(el("div","v"+(H.concentrated?" down":""),H.top10.toFixed(1)+"%")); t.appendChild(el("div","s",H.dev!=null?"Dev holds "+H.dev.toFixed(2)+"%":"excl. pools / curve")); if(H.concentrated) t.classList.add("warn") }
     else t.appendChild(el("div","v","—")) }
   var hc=$("#holders");
   if(hc){ hc.textContent=""; var h3=el("h3"); h3.appendChild(el("span",null,"Top holders")); if(H) h3.appendChild(el("span",null,H.top10.toFixed(1)+"% top 10")); hc.appendChild(h3);
     if(!H){ hc.appendChild(el("div","err","Holder data unavailable right now.")) }
     else {
       if(H.concentrated) hc.appendChild(el("div","warnbox","⚠️ Supply is concentrated — top 10 wallets hold "+H.top10.toFixed(1)+"%."));
-      
+      if(H.dev!=null){ var dd=el("div","kv"); dd.appendChild(el("span",null,"Dev wallet")); dd.appendChild(el("span","mono "+(H.dev>5?"down":""),H.dev.toFixed(2)+"%")); hc.appendChild(dd) }
       if(H.count){ var cc=el("div","kv"); cc.appendChild(el("span",null,"Holder count")); cc.appendChild(el("span","mono",num(H.count))); hc.appendChild(cc) }
       if(H.summaryOnly){ hc.appendChild(el("div","cmeta","Top-10 share from GeckoTerminal · address list unavailable right now (public RPC busy)")); }
       var mx=Math.max.apply(null,H.holders.map(function(x){return x.pct}).concat([0.01]));
@@ -220,7 +228,7 @@ function fillSections(){
         var ad=el("span","a mono",x.short); if(x.tag==="dev") ad.appendChild(el("span","tag","DEV")); ad.onclick=function(){copy(x.addr)}; r.appendChild(ad);
         var hb=el("span","hbar"); var fi=el("i"); fi.style.width=Math.min(100,x.pct/mx*100)+"%"; hb.appendChild(fi); r.appendChild(hb);
         r.appendChild(el("span","pc",x.pct.toFixed(2)+"%")); hc.appendChild(r) });
-      if(!H.summaryOnly) hc.appendChild(el("div","cmeta","Tap an address to copy · excludes pools, bonding curve & burn · holder count n/a")) } }
+      if(!H.summaryOnly) hc.appendChild(el("div","cmeta","Tap an address to copy · excludes pools, bonding curve & burn")) } }
 }
 
 function buildChart(){
@@ -261,6 +269,9 @@ function gtGate(){ var p=gtChain.then(function(){ var w=gtLast+2100-Date.now(); 
 function getJSON(u,tries){ tries=tries||0; var go=(u.indexOf("geckoterminal")>=0)?gtGate():Promise.resolve();
   return go.then(function(){ return fetch(u,{cache:"no-store"}) }).then(function(r){ if((r.status===429||r.status>=500)&&tries<1) return new Promise(function(res){setTimeout(res,2500)}).then(function(){ return getJSON(u,tries+1) }); if(r.status===429) throw new Error("rate"); if(!r.ok) throw Object.assign(new Error("http"),{status:r.status}); return r.json() },
    function(e){ if(tries<1) return new Promise(function(res){setTimeout(res,2500)}).then(function(){ return getJSON(u,tries+1) }); throw e }) }
+var apiReady=null;
+function backend(){ if(apiReady===null){ apiReady=fetch("api/health",{cache:"no-store"}).then(function(r){ return r.ok?r.json():null }).then(function(j){ return !!(j&&j.ok===true) }).catch(function(){ return false }) } return apiReady }
+function apiGet(path){ return backend().then(function(ok){ if(!ok) throw new Error("nobackend"); return fetch("api/"+path,{cache:"no-store"}) }).then(function(r){ if(!r.ok) throw new Error("api"+r.status); return r.json() }) }
 function rpc(method,params){
   var i=0;
   function next(){ if(i>=RPCS.length) return Promise.reject(new Error("rpc"));
@@ -333,7 +344,7 @@ var holdCache={mint:null,t:0,v:null};
 function fetchHolders(d){
   var c=(holdCache.mint===mint)?holdCache:null;
   if(c&&c.v&&Date.now()-c.t<120000) return Promise.resolve(c.v);
-  return fetchHoldersRaw(d).catch(function(){ return fetchHoldersGT() }).then(function(v){ holdCache={mint:mint,t:Date.now(),v:v}; return v }).catch(function(e){ if(c&&c.v) return c.v; throw e });
+  return apiGet("holders/"+mint).then(function(h){ if(!h||h.top10==null) throw new Error("api"); h.source="backend"; return h }).catch(function(){ return fetchHoldersRaw(d) }).catch(function(){ return fetchHoldersGT() }).then(function(v){ holdCache={mint:mint,t:Date.now(),v:v}; return v }).catch(function(e){ if(c&&c.v) return c.v; throw e });
 }
 function fetchHoldersGT(){
   return getJSON(GT+"/tokens/"+mint+"/info").then(function(g){
@@ -362,6 +373,7 @@ function fetchHoldersRaw(d){
     });
   });
 }
+function fetchPump(){ return apiGet("pump/"+mint).then(function(p){ return p||null }).catch(function(){ return null }) }
 function loadCandles(){ if(!data) return; var t=tf; fetchCandles(data.pool.pairAddress,t).then(function(c){ if(t!==tf) return; data.candles=c; data.tf=t; setCandles() }) }
 var busy=false;
 function load(manual){
@@ -370,11 +382,12 @@ function load(manual){
   if(manual) toast("Refreshing…");
   core(tf).then(function(c){
     var first=!data, keep=data; data=c;
-    if(keep){ data.ath=keep.ath; data.holders=keep.holders }
+    if(keep){ data.ath=keep.ath; data.holders=keep.holders; data.pump=keep.pump }
     if(first||manual||!$("#chart")) render(); else setCandles();
     var jobs=[
       fetchAth(data).then(function(a){ data.ath=a }).catch(function(){ data.ath=data.ath||null }),
-      fetchHolders(data).then(function(h){ data.holders=h }).catch(function(){})
+      fetchHolders(data).then(function(h){ data.holders=h }).catch(function(){}),
+      fetchPump().then(function(p){ data.pump=p }).catch(function(){})
     ];
     return Promise.all(jobs).then(function(){ busy=false; fillSections(); setCandles() });
   }).catch(function(e){
