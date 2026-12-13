@@ -1,12 +1,24 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0d1f">
-<title>Degen Den Stats</title>
-<link rel="icon" href="favicon.png">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="lightweight-charts.js"></script>
+<meta name="color-scheme" content="dark">
+<title>Degen Den Stats · Solana token stats, signals &amp; bubble map</title>
+<meta name="description" content="Paste a Solana contract address or ticker: price, liquidity, holders, green lights, red flags and a bubble map of the top wallets.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Degen Den Stats">
+<meta property="og:title" content="Degen Den Stats · Solana token stats, signals &amp; bubble map">
+<meta property="og:description" content="Paste a Solana contract address or ticker: price, liquidity, holders, green lights, red flags and a bubble map of the top wallets.">
+<meta property="og:image" content="https://den.cjandren.com/fox.png">
+<meta property="og:url" content="https://den.cjandren.com/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Degen Den Stats · Solana token stats, signals &amp; bubble map">
+<meta name="twitter:description" content="Paste a Solana contract address or ticker: price, liquidity, holders, green lights, red flags and a bubble map of the top wallets.">
+<meta name="twitter:image" content="https://den.cjandren.com/fox.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="fox.png">
+<script>(function(){ if(/tgWebApp/.test(location.hash+location.search)||/Telegram/i.test(navigator.userAgent)){ document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>') } })();</script>
 <style>
 :root{
   --bg:#0a0d1f; --bg2:#10142b; --card:#141936; --card2:#1a2044; --line:#262d5c;
@@ -103,22 +115,83 @@ input.mint{width:100%;padding:12px;border-radius:12px;border:1px solid var(--lin
 .bbchip.on{border-color:var(--teal)} .bbchip i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .bbdet{margin-top:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:20px}
 .bbdet .bbt{font-size:14px;margin-bottom:3px} .bbbtn{display:flex;gap:8px;margin-top:8px} .bbbtn .btn{flex:1}
+
+/* ---- polish pass: layout, safe areas, landing, desktop ---- */
+html,body{overflow-x:hidden;max-width:100%}
+body{padding:calc(10px + max(var(--safe-t),var(--tg-t,0px))) calc(12px + max(env(safe-area-inset-right,0px),var(--tg-r,0px))) calc(24px + max(var(--safe-b),var(--tg-b,0px))) calc(12px + max(env(safe-area-inset-left,0px),var(--tg-l,0px)))}
+.card,.tile,.cell,.hdr,.ttl{min-width:0}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))} .row4{grid-template-columns:repeat(4,minmax(0,1fr))}
+a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.topbar{display:flex;align-items:center;gap:10px;margin:2px 0 8px}
+.brand{display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;font-weight:900;letter-spacing:.8px;flex:none}
+.brand img{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px rgba(45,226,192,.55),0 0 12px rgba(138,79,216,.6)}
+.brand span{font-size:15px}
+.sbar{flex:1;min-width:0;display:flex;gap:6px}
+.sbar input{flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:16px;outline:none}
+.sbar input::placeholder{color:#7d86b8}
+.sbar input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(45,226,192,.18)}
+.sbar .btn{flex:none}
+.is-home .topbar .sbar{display:none} .is-home .topbar{justify-content:center}
+@media(max-width:380px){.brand span{display:none}}
+.wrap{max-width:560px}
+.cols{display:flex;flex-direction:column} .col{display:contents}
+#chart:empty{background:linear-gradient(90deg,var(--card2),var(--line),var(--card2));background-size:200% 100%;animation:sh 1.2s infinite;border-radius:10px}
+.hero{text-align:center;padding:14px 4px 6px}
+.herofox{position:relative;width:132px;height:132px;margin:6px auto 10px}
+.herofox:before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from 0deg,var(--teal),var(--mag),var(--pur),var(--teal));filter:blur(10px);opacity:.75;animation:spin 8s linear infinite}
+.herofox img{position:relative;width:132px;height:132px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px rgba(45,226,192,.7)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.herofox:before,.skel{animation:none}}
+.hero h1{margin:6px 0 4px;font-size:34px;letter-spacing:2px;font-weight:900;background:linear-gradient(90deg,var(--teal),#8fb4ff 50%,var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(45,226,192,.35))}
+.hero .tag1{margin:0 auto 14px;max-width:420px;color:var(--hint);font-size:14.5px}
+.bigsearch{display:flex;gap:8px;max-width:520px;margin:0 auto}
+.bigsearch input{flex:1;min-width:0;padding:14px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:16px;outline:none}
+.bigsearch input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(45,226,192,.2)}
+.bigsearch .btn{padding:0 18px;font-size:15px}
+.heroact{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.homegrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px}
+.crow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid rgba(38,45,92,.7);text-decoration:none;color:inherit;border-radius:8px}
+.crow:first-of-type{border-top:0} .crow:hover,.crow:focus-visible{background:rgba(45,226,192,.07)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12.5px;background:linear-gradient(135deg,var(--teal),var(--pur));color:#07101a;flex:none}
+.cmid{flex:1;min-width:0;display:flex;flex-direction:column}
+.cs{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn{color:var(--hint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crt{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.cv{font-weight:800;font-size:14px} .cc{font-size:12px;font-weight:700;color:var(--hint)}
+.cc.up{color:var(--up)} .cc.down{color:var(--down)}
+.errcard{text-align:center;padding:26px 14px} .errcard .big{font-size:40px} .errcard p{color:var(--hint);margin:8px 0 14px}
+.errcard .btns{justify-content:center}
+.sheet{position:fixed;inset:0;background:rgba(5,7,18,.7);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:12px}
+.sheetbox{width:100%;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:calc(8px + var(--safe-b))}
+.sheett{font-weight:800;margin-bottom:8px}
+.srcnote{color:var(--hint);font-size:11.5px;text-align:center;margin:6px 0 2px}
+@media(min-width:900px){
+  .wrap.tok{max-width:1240px} .wrap.home{max-width:900px}
+  .cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:0 18px;align-items:start}
+  .col{display:block;min-width:0}
+  #chart{height:440px} .bbsvg{max-width:700px}
+  .homegrid{grid-template-columns:repeat(2,minmax(0,1fr))} .homegrid .span2{grid-column:1/-1}
+  .hero h1{font-size:44px} .herofox,.herofox img{width:156px;height:156px}
+  .sym{font-size:28px} .px .p{font-size:26px}
+}
 </style></head>
-<body><div class="wrap" id="app">
-  <div class="hdr">
-    <img class="fox" src="fox.png" alt="Degen Den">
-    <div class="ttl"><div class="sym">DEGEN DEN</div><div class="nm">Scout · token stats</div></div>
-  </div>
-  <div id="main"></div>
-</div><div class="toast" id="toast"></div>
+<body><noscript><p style="padding:24px;text-align:center">Degen Den Stats needs JavaScript enabled.</p></noscript><div class="wrap home" id="app">
+  <header class="topbar">
+    <a class="brand" id="brand" href="./" aria-label="Degen Den home"><img src="fox.png" alt="" width="34" height="34"><span>DEGEN DEN</span></a>
+    <form class="sbar" id="sf" role="search"><input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="Paste CA or $ticker" aria-label="Search by contract address or ticker" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn pri" type="submit" aria-label="Search">Go</button></form>
+  </header>
+  <main id="main" aria-live="polite"></main>
+</div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
 "use strict";
 var tg = (window.Telegram && Telegram.WebApp) || null;
-if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor("#0a0d1f"); tg.setBackgroundColor("#0a0d1f"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} }
-var tp = (tg && tg.themeParams) || {};
-if (tp.text_color) document.documentElement.style.setProperty("--text", tp.text_color);
-if (tp.hint_color) document.documentElement.style.setProperty("--hint", tp.hint_color);
+var inTG = !!(tg && tg.initData);
+var NEON_BG = "#0a0d1f";
+function tgPaint(){ try{ tg.setHeaderColor(NEON_BG); tg.setBackgroundColor(NEON_BG); if(tg.setBottomBarColor) tg.setBottomBarColor(NEON_BG) }catch(e){} }
+function tgSafe(){ try{ var a=tg.safeAreaInset||{}, c=tg.contentSafeAreaInset||{}, r=document.documentElement.style;
+  r.setProperty("--tg-t",((a.top||0)+(c.top||0))+"px"); r.setProperty("--tg-b",((a.bottom||0)+(c.bottom||0))+"px"); r.setProperty("--tg-l",(a.left||0)+"px"); r.setProperty("--tg-r",(a.right||0)+"px") }catch(e){} }
+if (tg) { try { tg.ready(); tg.expand(); tgPaint(); tgSafe(); if(tg.disableVerticalSwipes) tg.disableVerticalSwipes(); tg.onEvent("themeChanged",tgPaint); tg.onEvent("safeAreaChanged",tgSafe); tg.onEvent("contentSafeAreaChanged",tgSafe) } catch(e){} }
 function $(s){return document.querySelector(s)}
 function el(tag, cls, text){var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e}
 var B58=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -131,11 +204,14 @@ function getMint(){
 var mint=getMint(), tf="5m", data=null, chart=null, series=null, vol=null, athLine=null, timer=null;
 function toast(t){var e=$("#toast"); e.textContent=t; e.classList.add("on"); setTimeout(function(){e.classList.remove("on")},1300)}
 function copy(t){
-  function done(){toast("Copied ✓"); try{tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred("success")}catch(e){}}
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,fallback)}else fallback();
-  function fallback(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove();done()}
+  function ok(){ toast("Copied ✓"); hap("ok") }
+  function legacy(){ try{ var a=document.createElement("textarea"); a.value=t; a.setAttribute("readonly",""); a.style.cssText="position:fixed;top:0;left:0;opacity:0;font-size:16px"; document.body.appendChild(a); a.focus(); a.select(); a.setSelectionRange(0,t.length); var r=document.execCommand("copy"); a.remove(); return r }catch(e){ return false } }
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok,function(){ if(legacy()) ok(); else copySheet(t) }) } else { if(legacy()) ok(); else copySheet(t) }
 }
-function openLink(u){ if(!/^https:\/\//.test(u)) return; if(tg&&tg.openLink&&/^https:\/\/t\.me\//.test(u)&&tg.openTelegramLink){tg.openTelegramLink(u)} else if(tg&&tg.openLink){tg.openLink(u)} else window.open(u,"_blank","noopener") }
+function copySheet(t){ var ov=el("div","sheet"), bx=el("div","sheetbox"); bx.appendChild(el("div","sheett","Press and hold to copy")); var i=el("input","mint mono"); i.value=t; i.readOnly=true; i.setAttribute("aria-label","Address"); bx.appendChild(i);
+  var b=el("button","btn pri","Done"); b.style.marginTop="10px"; b.onclick=function(){ ov.remove() }; bx.appendChild(b); ov.appendChild(bx); ov.onclick=function(e){ if(e.target===ov) ov.remove() }; document.body.appendChild(ov);
+  setTimeout(function(){ i.focus(); i.select(); try{ i.setSelectionRange(0,t.length) }catch(e){} },30) }
+function openLink(u){ if(!/^https:\/\//.test(u)) return; hap("light"); if(tg&&tg.openLink&&/^https:\/\/t\.me\//.test(u)&&tg.openTelegramLink){tg.openTelegramLink(u)} else if(tg&&tg.openLink){tg.openLink(u)} else window.open(u,"_blank","noopener") }
 function usd(n){ if(n==null||isNaN(n)) return "—"; var a=Math.abs(n);
   if(a>=1e9) return "$"+(n/1e9).toFixed(2)+"B"; if(a>=1e6) return "$"+(n/1e6).toFixed(2)+"M"; if(a>=1e3) return "$"+(n/1e3).toFixed(2)+"K"; return "$"+n.toFixed(a>=100?0:2)}
 var SUB="₀₁₂₃₄₅₆₇₈₉";
@@ -152,7 +228,7 @@ function ago(ts){ if(!ts) return ""; var s=Math.max(0,Date.now()/1000-ts); retur
 function num(n){ return n==null?"—":Number(n).toLocaleString("en-US")}
 
 function render(){
-  var d=data, m=$("#main"); m.textContent=""; var gh=document.querySelector(".wrap > .hdr"); if(gh) gh.style.display="none";
+  var d=data, m=$("#main"); m.textContent=""; $("#app").className="wrap tok"; document.body.classList.remove("is-home"); var gh=document.querySelector(".wrap > .hdr"); if(gh) gh.style.display="none";
   // header
   var hdr=el("div","hdr");
   var img=null;
@@ -166,17 +242,17 @@ function render(){
 
   var sgc=el("div","card sigcard"); sgc.id="signals"; m.appendChild(sgc);
   // CA
-  var ca=el("div","card"); var cr=el("div","ca"); var code=el("code","mono",d.mint); cr.appendChild(code);
+  var ca=el("div","card"); ca.id="cacard"; var cr=el("div","ca"); var code=el("code","mono",d.mint); code.title="Tap to copy"; code.onclick=function(){copy(d.mint)}; cr.appendChild(code);
   var cb=el("button","btn pri","📋 Copy CA"); cb.onclick=function(){copy(d.mint)}; cr.appendChild(cb); ca.appendChild(cr); m.appendChild(ca);
 
   // chart
-  var cc=el("div","card"); var h=el("h3"); h.appendChild(el("span",null,"Chart")); var lv=el("span",null,"live · 30s"); h.appendChild(lv); cc.appendChild(h);
-  var tabs=el("div","tabs"); ["1m","5m","15m","1h","4h","1d"].forEach(function(x){var b=el("div","tab"+(x===tf?" on":""),x); b.onclick=function(){if(x!==tf){tf=x;loadCandles()}}; b.dataset.tf=x; tabs.appendChild(b)});
+  var cc=el("div","card"); cc.id="chartcard"; var h=el("h3"); h.appendChild(el("span",null,"Chart")); var lv=el("span",null,"live · 30s"); h.appendChild(lv); cc.appendChild(h);
+  var tabs=el("div","tabs"); ["1m","5m","15m","1h","4h","1d"].forEach(function(x){var b=el("div","tab"+(x===tf?" on":""),x); b.onclick=function(){if(x!==tf){hap("sel");tf=x;loadCandles()}}; b.dataset.tf=x; tabs.appendChild(b)});
   cc.appendChild(tabs); var ch2=el("div"); ch2.id="chart"; cc.appendChild(ch2);
   var cm=el("div","cmeta"); cm.id="cmeta"; cc.appendChild(cm); m.appendChild(cc);
 
   // stats
-  var s=el("div","card"); s.appendChild(el("h3",null,"Stats")); var g=el("div","grid");
+  var s=el("div","card"); s.id="statscard"; s.appendChild(el("h3",null,"Stats")); var g=el("div","grid");
   function tile(k,v,sub,c,w){var x=el("div","tile"+(w?" warn":"")); x.appendChild(el("div","k",k)); var vv=el("div","v",v); if(c) vv.className+=" "+c; x.appendChild(vv); if(sub) x.appendChild(el("div","s",sub)); g.appendChild(x); return x}
   tile("Market cap",usd(d.marketCap),d.fdv&&d.fdv!==d.marketCap?"FDV "+usd(d.fdv):"");
   tile("Liquidity",usd(d.liquidityUsd),d.marketCap&&d.liquidityUsd?(d.liquidityUsd/d.marketCap*100).toFixed(1)+"% of MC":"");
@@ -190,7 +266,7 @@ function render(){
   s.appendChild(g); m.appendChild(s);
 
   // movement
-  var mv=el("div","card"); mv.appendChild(el("h3",null,"Momentum")); var r1=el("div","row4");
+  var mv=el("div","card"); mv.id="momcard"; mv.appendChild(el("h3",null,"Momentum")); var r1=el("div","row4");
   [["5m","m5"],["1h","h1"],["6h","h6"],["24h","h24"]].forEach(function(p){var c=el("div","cell"); c.appendChild(el("div","k",p[0])); c.appendChild(el("div","v "+cls(d.priceChange[p[1]]),pct(d.priceChange[p[1]]))); r1.appendChild(c)});
   mv.appendChild(r1); var r2=el("div","row4"); r2.style.marginTop="6px";
   [["5m","m5"],["1h","h1"],["6h","h6"],["24h","h24"]].forEach(function(p){var c=el("div","cell"); c.appendChild(el("div","k","VOL "+p[0])); c.appendChild(el("div","v",usd(d.volume[p[1]]))); var t2=d.txns[p[1]]||{}; c.appendChild(el("div","s",num(t2.buys)+"b / "+num(t2.sells)+"s")); r2.appendChild(c)});
@@ -214,19 +290,20 @@ function render(){
   m.appendChild(pc);
 
   // links
-  var lc=el("div","card"); lc.appendChild(el("h3",null,"Quick links")); var lb=el("div","btns");
+  var lc=el("div","card"); lc.id="linkscard"; lc.appendChild(el("h3",null,"Quick links")); var lb=el("div","btns");
   var L=d.links; [["DexScreener",L.dexscreener],["Birdeye",L.birdeye],["Solscan",L.solscan],["GMGN",L.gmgn],["Photon",L.photon]].forEach(function(x){ if(!x[1]) return; var b=el("a","btn",x[0]); b.href=x[1]; b.onclick=function(e){e.preventDefault();openLink(x[1])}; lb.appendChild(b)});
   var so=d.socials||{}; var names={twitter:"𝕏",telegram:"Telegram",discord:"Discord"};
   Object.keys(so).forEach(function(k){ if(!so[k]||!/^https:\/\//.test(so[k])) return; var b=el("a","btn",names[k]||k); b.href=so[k]; b.onclick=function(e){e.preventDefault();openLink(so[k])}; lb.appendChild(b)});
   (d.websites||[]).slice(0,2).forEach(function(w){ if(!/^https:\/\//.test(w)) return; var b=el("a","btn","🌐 Website"); b.href=w; b.onclick=function(e){e.preventDefault();openLink(w)}; lb.appendChild(b)});
   lc.appendChild(lb); m.appendChild(lc);
 
-  var rf=el("div","btns"); rf.style.justifyContent="center"; var rb=el("button","btn","🔄 Refresh"); rb.onclick=function(){load(true)}; rf.appendChild(rb); m.appendChild(rf);
+  var rf=el("div","btns"); rf.id="refrow"; rf.style.justifyContent="center"; var rb=el("button","btn","🔄 Refresh"); rb.onclick=function(){load(true)}; rf.appendChild(rb); m.appendChild(rf);
   m.appendChild(el("div","foot","Degen Den · Scout · Read-only data, not financial advice. DYOR."));
-  buildChart(); updateMeta();
+  layoutCols(m); setPageMeta(d); buildChart(); updateMeta(); syncBack();
 }
 
 function fillSections(){
+  if(BB.err&&!BB.b) setTimeout(function(){ renderBubble() },0);
   setTimeout(function(){ try{ renderSignals() }catch(e){} },0);
   var d=data, a=$("#t-ath");
   if(a && d.ath){ a.textContent=""; a.appendChild(el("div","k","ATH market cap")); a.appendChild(el("div","v",usd(d.ath.mc)));
@@ -240,7 +317,7 @@ function fillSections(){
     else { dv.appendChild(el("div","v","unknown")) } }
   var pcard=$("#poolcard");
   if(pcard&&P&&P.isPump){ pcard.querySelectorAll(".pumprow").forEach(function(n){n.remove()});
-    [["Launchpad","pump.fun"],["Bonding curve",P.complete?"graduated ✅":"in progress"],["Creator",P.creator||"—"]].forEach(function(kvp){ var r=el("div","kv pumprow"); r.appendChild(el("span",null,kvp[0])); r.appendChild(el("span","mono",kvp[1])); pcard.appendChild(r) }) }
+    [["Launchpad","pump.fun"],["Bonding curve",P.complete?"graduated ✅":("in progress"+(P.progress!=null?" · "+P.progress.toFixed(0)+"%":""))],["Creator",P.creator||"—"]].forEach(function(kvp){ var r=el("div","kv pumprow"); r.appendChild(el("span",null,kvp[0])); r.appendChild(el("span","mono",kvp[1])); pcard.appendChild(r) }) }
   var t=$("#t-top10"); var H=d.holders;
   if(t){ t.textContent=""; t.appendChild(el("div","k","Top 10 holders"));
     if(H){ t.appendChild(el("div","v"+(H.concentrated?" down":""),H.top10.toFixed(1)+"%")); t.appendChild(el("div","s",H.dev!=null?"Dev holds "+H.dev.toFixed(2)+"%":"excl. pools / curve")); if(H.concentrated) t.classList.add("warn") }
@@ -262,9 +339,9 @@ function fillSections(){
 }
 
 function buildChart(){
-  var box=$("#chart"); if(!box||!window.LightweightCharts) return;
+  var box=$("#chart"); if(!box) return; if(!window.LightweightCharts){ ensureLW(buildChart); return }
   if(chart){ try{chart.remove()}catch(e){} chart=null }
-  chart=LightweightCharts.createChart(box,{width:box.clientWidth,height:260,layout:{background:{type:"solid",color:"transparent"},textColor:"#8d96c8",fontSize:11},
+  chart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight||260,layout:{background:{type:"solid",color:"transparent"},textColor:"#8d96c8",fontSize:11},
     grid:{vertLines:{color:"rgba(38,45,92,.35)"},horzLines:{color:"rgba(38,45,92,.35)"}},
     rightPriceScale:{borderColor:"#262d5c",scaleMargins:{top:.08,bottom:.25}},timeScale:{borderColor:"#262d5c",timeVisible:true,secondsVisible:false},
     crosshair:{mode:0},handleScale:{axisPressedMouseMove:true},localization:{priceFormatter:function(p){return price(p).replace("$","")}}});
@@ -273,7 +350,7 @@ function buildChart(){
   vol=chart.addHistogramSeries({priceFormat:{type:"volume"},priceScaleId:"vol"});
   chart.priceScale("vol").applyOptions({scaleMargins:{top:.8,bottom:0}});
   setCandles();
-  window.addEventListener("resize",function(){ if(chart&&box) chart.applyOptions({width:box.clientWidth}) });
+  if(!window.__rz){ window.__rz=1; window.addEventListener("resize",function(){ var b=$("#chart"); if(chart&&b) chart.applyOptions({width:b.clientWidth,height:b.clientHeight||260}) }) }
 }
 function setCandles(){
   if(!series||!data) return; var c=data.candles||[];
@@ -332,7 +409,7 @@ function core(t){
     var socials={}; (info.socials||[]).forEach(function(s){ socials[(s.type||"link").toLowerCase()]=s.url });
     var created=p.pairCreatedAt;
     var d={ mint:mint, symbol:p.baseToken.symbol, name:p.baseToken.name, image:info.imageUrl, priceUsd:num(p.priceUsd),
-      marketCap:num(p.marketCap)||num(p.fdv), fdv:num(p.fdv), liquidityUsd:num(liq.usd),
+      marketCap:num(p.marketCap)||num(p.fdv), fdv:num(p.fdv), liquidityUsd:num(liq.usd), liqTotal:ps.reduce(function(s,x){ return s+(((x.liquidity||{}).usd)||0) },0),
       volume:{m5:num(vol.m5),h1:num(vol.h1),h6:num(vol.h6),h24:num(vol.h24)},
       txns:{}, priceChange:{m5:num(chg.m5),h1:num(chg.h1),h6:num(chg.h6),h24:num(chg.h24)},
       createdAt:created, ageSec:created?Math.floor(Date.now()/1000-created/1000):null,
@@ -406,35 +483,13 @@ function fetchHoldersRaw(d){
 function fetchPump(){ return apiGet("pump/"+mint).then(function(p){ return p||null }).catch(function(){ return null }) }
 function loadCandles(){ if(!data) return; var t=tf; fetchCandles(data.pool.pairAddress,t).then(function(c){ if(t!==tf) return; data.candles=c; data.tf=t; setCandles() }) }
 var busy=false;
-function load(manual){
-  if(!mint||busy) return;
-  busy=true;
-  if(manual) toast("Refreshing…");
-  core(tf).then(function(c){
-    var first=!data, keep=data; data=c;
-    if(keep){ data.ath=keep.ath; data.holders=keep.holders; data.pump=keep.pump }
-    if(first||manual||!$("#chart")) { render(); renderSignals(); renderBubble(); loadSignals(); loadBubble() } else setCandles();
-    var jobs=[
-      fetchAth(data).then(function(a){ data.ath=a }).catch(function(){ data.ath=data.ath||null }),
-      fetchHolders(data).then(function(h){ data.holders=h }).catch(function(){}),
-      fetchPump().then(function(p){ data.pump=p }).catch(function(){})
-    ];
-    return Promise.all(jobs).then(function(){ busy=false; fillSections(); setCandles() });
-  }).catch(function(e){
-    busy=false;
-    if(!data){ var m=$("#main"); m.textContent=""; var c=el("div","card err"); c.textContent=(e&&e.status===404)?"No Solana pair found for that address. Is it a listed token?":(e&&e.message==="rate"?"Slow down a sec — try again shortly.":"Couldn't load the stats. Try again."); var b=el("button","btn pri","Retry"); b.style.marginTop="12px"; b.onclick=function(){load()}; c.appendChild(document.createElement("br")); c.appendChild(b); m.appendChild(c) }
-    else if(manual) toast("Refresh failed");
-  });
-}
-
-
 /* ---------- Signals (green / red) ---------- */
 var SG={started:false,sig:null}, BB={started:false,b:null,err:false,sel:null,focus:null,key:"",nodes:null,links:null,fallback:false};
 function loadSignals(){
-  if(SG.started) return; SG.started=true;
+  if(SG.started) return; SG.started=true; var g0=gen;
   function fb(){ rpc("getAccountInfo",[mint,{encoding:"jsonParsed"}]).then(function(r){ var i=(((r||{}).value||{}).data||{}).parsed; i=(i&&i.info)||null; if(!i) throw new Error("x");
       SG.sig={mintRevoked:!i.mintAuthority,freezeRevoked:!i.freezeAuthority,source:"rpc",noBackend:true}; renderSignals() }).catch(function(){ SG.sig={none:true,noBackend:true}; renderSignals() }) }
-  function poll(n){ apiGet("signals/"+mint).then(function(s){ SG.sig=s; renderSignals(); if(!s.earlyReady&&n<14) setTimeout(function(){ poll(n+1) },7000) }).catch(function(){ if(!SG.sig) fb() }) }
+  function poll(n){ if(g0!==gen) return; apiGet("signals/"+mint).then(function(s){ if(g0!==gen) return; SG.sig=s; renderSignals(); if(!s.earlyReady&&n<14) setTimeout(function(){ poll(n+1) },7000) }).catch(function(){ if(g0===gen&&!SG.sig) fb() }) }
   poll(0);
 }
 function hcGrowth(c){
@@ -448,10 +503,18 @@ function computeSignals(){
   function g(t){G.push(t)} function r(t,crit){R.push({t:t,crit:!!crit})} function n(t){N.push(t)}
   var mc=d.marketCap, liq=d.liquidityUsd;
   // liquidity vs MC
-  if(mc&&liq!=null){ var lr=liq/mc*100; if(lr>=8) g("Liquidity is "+lr.toFixed(1)+"% of market cap ("+usd(liq)+")"); else if(lr<3) r("Thin liquidity: only "+lr.toFixed(1)+"% of market cap ("+usd(liq)+")"); else n("Liquidity "+lr.toFixed(1)+"% of MC (ok-ish)") } else n("Liquidity vs market cap");
-  // LP lock / curve / migration
-  if(P&&P.isPump){ if(P.complete) g("Graduated off the pump.fun curve"); else g("Still on the bonding curve (no LP to pull)") }
-  if(S.lp){ var lk=S.lp.lockedPct; if(P&&P.isPump&&!P.complete){} else if(lk>=90) g("LP "+lk.toFixed(0)+"% locked/burned"); else if(lk<50) r("LP only "+lk.toFixed(0)+"% locked — liquidity can be pulled",lk<10) } else if(!(P&&P.isPump&&!P.complete)) n("LP lock / burn");
+  if(mc&&liq!=null){ var liqT=Math.max(liq,d.liqTotal||0,S.totalLiq||0), lr=liqT/mc*100, big=(d.ageSec||0)>2592000&&mc>1e7, lo=big?0.3:3, hi=big?1:8; if(lr>=hi) g("Liquidity is "+lr.toFixed(1)+"% of market cap ("+usd(liqT)+" across pools)"); else if(lr<lo) r("Thin liquidity: only "+lr.toFixed(1)+"% of market cap ("+usd(liqT)+")"); else n("Liquidity "+lr.toFixed(1)+"% of MC (ok-ish)") } else n("Liquidity vs market cap");
+  // LP lock / curve / migration (pump.fun aware: no LP on the curve; LP burned by the protocol on migration)
+  var pk=(P&&P.isPump)?P:((S.pump&&S.pump.isPump)?S.pump:null), isP=!!pk||/pump$/.test(mint);
+  if(isP){
+    var comp=pk?pk.complete:null, pr=pk?pk.progress:null, dx=(d.pool&&d.pool.dex)||"";
+    if(comp==null&&/^pumpfun$/i.test(dx)) comp=false; else if(comp==null&&/^(pumpswap|raydium)/i.test(dx)) comp=true;
+    if(comp===false){ g(pr!=null?"On the pump.fun bonding curve: "+pr.toFixed(0)+"% to migration (no LP exists yet)":"On the pump.fun bonding curve (no LP exists yet)") }
+    else if(comp===true){ var L=S.lp&&S.lp.pump?S.lp:null; g("Migrated off the pump.fun curve");
+      if(L&&L.lockedPct!=null&&L.lockedPct<50) n("pump.fun pool LP shows only "+L.lockedPct.toFixed(0)+"% locked on RugCheck (verify)"); else g("LP burned by pump.fun migration"+(L&&L.lockedPct!=null?" ("+L.lockedPct.toFixed(0)+"% verified on RugCheck)":""));
+      (S.otherPools||[]).some(function(x){ if(x.share>=30&&x.locked<50){ r("Third-party pool ("+x.type+") holds "+x.share+"% of liquidity ("+usd(x.liq)+") with LP not locked"); return true } return false }) }
+    else n("pump.fun curve / LP status");
+  } else if(S.lp){ var lk=S.lp.lockedPct; if(lk>=90) g("LP "+lk.toFixed(0)+"% locked/burned"); else if(lk<50) r("LP only "+lk.toFixed(0)+"% locked — liquidity can be pulled",lk<10) } else n("LP lock / burn");
   // authorities
   if(S.mintRevoked===true) g("Mint authority revoked (supply can't be inflated)"); else if(S.mintRevoked===false) r("Mint authority still active — dev can mint more",true); else n("Mint authority");
   if(S.freezeRevoked===true) g("Freeze authority revoked"); else if(S.freezeRevoked===false) r("Freeze authority active — wallets can be frozen",true); else n("Freeze authority");
@@ -475,9 +538,9 @@ function computeSignals(){
   var t1=d.txns.h1||{}, bu=t1.buys||0, se=t1.sells||0;
   if(bu+se>=10){ if(bu>se*1.3&&bu>=8) g("Buy pressure 1h: "+bu+" buys / "+se+" sells"); else if(se>bu*1.3&&se>=8) r("Sell pressure 1h: "+se+" sells / "+bu+" buys"); else n("Buys/sells 1h: "+bu+" / "+se) } else n("Buy/sell pressure (too little 1h activity)");
   // volume vs MC
-  var v1=d.volume.h1; if(mc&&v1!=null){ var vr=v1/mc; if(vr>=0.4) g("1h volume is "+(vr*100).toFixed(0)+"% of market cap"+(vr>=1?" (very hot)":"")); else if(vr<0.01&&(d.ageSec||0)>3600) r("Volume dried up: 1h volume only "+(vr*100).toFixed(1)+"% of MC") }
+  var v1=d.volume.h1; if(mc&&v1!=null){ var vr=v1/mc; if(vr>=0.4) g("1h volume is "+(vr*100).toFixed(0)+"% of market cap"+(vr>=1?" (very hot)":"")); else if(vr<0.01&&(d.ageSec||0)>3600&&mc<2e6) r("Volume dried up: 1h volume only "+(vr*100).toFixed(1)+"% of MC") }
   // ATH distance
-  if(d.ath&&d.ath.fromAthPct!=null){ var f=d.ath.fromAthPct; if(f<=-60) r("Down "+Math.abs(f).toFixed(0)+"% from ATH",f<=-85); else if(f>=-20) g("Near ATH ("+f.toFixed(0)+"% from the top)"); else n("Down "+Math.abs(f).toFixed(0)+"% from ATH") } else n("Distance from ATH");
+  if(d.ath&&d.ath.fromAthPct!=null){ var f=d.ath.fromAthPct; if(f<=-60&&(d.ageSec||0)<2592000) r("Down "+Math.abs(f).toFixed(0)+"% from ATH",f<=-85); else if(f>=-20) g("Near ATH ("+f.toFixed(0)+"% from the top)"); else n("Down "+Math.abs(f).toFixed(0)+"% from ATH") } else n("Distance from ATH");
   // age
   if(d.ageSec!=null){ if(d.ageSec<900) r("Brand new: only "+age(d.ageSec)+" old"); else if(d.ageSec>=86400) g("Survived "+age(d.ageSec)); }
   // dev's last coin
@@ -485,8 +548,8 @@ function computeSignals(){
   // socials
   var sc=Object.keys(d.socials||{}).length+(d.websites&&d.websites.length?1:0); if(sc>=2) g("Has socials/site ("+sc+" links)"); else if(sc===1) n("Only 1 social link"); else r("No socials or website listed");
   // bubble map clusters
-  if(B&&B.linksReady){ var cl=(B.clusters||[]).slice().sort(function(a,b){return b.pct-a.pct}); if(cl.length&&cl[0].pct>=15) r(cl[0].size+" linked wallets hold "+cl[0].pct.toFixed(1)+"% together",cl[0].pct>=30); else if(cl.length) g("No big linked groups (largest "+cl[0].pct.toFixed(1)+"%, "+cl[0].size+" wallets)"); else g("No linked wallet groups found among top holders");
-    if(cl.length>=3&&cl.reduce(function(s,x){return s+x.pct},0)>=30&&cl[0].pct<15) r(cl.length+" wallet clusters hold "+cl.reduce(function(s,x){return s+x.pct},0).toFixed(0)+"% combined") } else n("Linked wallets (bubble map "+(BB.err?"needs the Den server":"scanning…")+")");
+  if(B&&B.linksReady&&hc>50000){ n("Linked wallets (huge holder base: top wallets are likely exchanges/protocols)") } else if(B&&B.linksReady){ var cl=(B.clusters||[]).slice().sort(function(a,b){return b.pct-a.pct}); if(cl.length&&cl[0].pct>=15) r(cl[0].size+" linked wallets hold "+cl[0].pct.toFixed(1)+"% together",cl[0].pct>=30); else if(cl.length) g("No big linked groups (largest "+cl[0].pct.toFixed(1)+"%, "+cl[0].size+" wallets)"); else g("No linked wallet groups found among top holders");
+    if(cl.length>=3&&cl.reduce(function(s,x){return s+x.pct},0)>=30&&cl[0].pct<15) r(cl.length+" wallet clusters hold "+cl.reduce(function(s,x){return s+x.pct},0).toFixed(0)+"% combined") } else n("Linked wallets (bubble map "+(BB.err?"bubble map unavailable":"scanning…")+")");
   // smart wallets
   if(E&&E.smartEarly!=null){ if(E.smartEarly>0) g(E.smartEarly+" smart wallet"+(E.smartEarly>1?"s":"")+" bought early (best hit "+E.smartBest+" past winners)"); }
   if(S.smartHolding>0) g(S.smartHolding+" smart wallet"+(S.smartHolding>1?"s":"")+" among top holders");
@@ -512,13 +575,13 @@ function renderSignals(){
 /* ---------- Bubble map ---------- */
 var PAL=["#2de2c0","#e05bd8","#f4c14e","#5b9bff","#ff7a45","#9be15d","#b48cff","#ff5c8a"], BW=340, BH=360;
 function loadBubble(){
-  if(BB.started) return; BB.started=true;
-  function poll(i){ apiGet("bubblemap/"+mint).then(function(b){ BB.b=b; BB.fallback=false; renderBubble(); renderSignals(); if(!b.linksReady&&i<20) setTimeout(function(){ poll(i+1) },5000) })
-    .catch(function(){ BB.err=true; renderBubble(); renderSignals() }) }
+  if(BB.started) return; BB.started=true; var g0=gen;
+  function poll(i){ if(g0!==gen) return; apiGet("bubblemap/"+mint).then(function(b){ if(g0!==gen) return; BB.b=b; BB.fallback=false; renderBubble(); renderSignals(); if(!b.linksReady&&i<20) setTimeout(function(){ poll(i+1) },5000) })
+    .catch(function(e){ if(g0!==gen) return; if(e&&e.message!=="nobackend"&&(BB.retry=(BB.retry||0)+1)<=3){ setTimeout(function(){ poll(i) },3500); return } BB.err=true; renderBubble(); renderSignals() }) }
   poll(0);
 }
 function bbSource(){
-  if(BB.b&&!BB.fallback) return BB.b;
+  if(BB.b&&!BB.fallback) return BB.b; if(!BB.err) return null;
   var H=data&&data.holders; if(H&&H.holders&&H.holders.length){ return {fallback:true,linksReady:true,complete:false,nodes:H.holders.map(function(x){ return {id:x.addr,short:x.short,pct:x.pct,kind:"wallet",tag:x.tag||undefined} }),links:[],clusters:[],top10:H.top10} }
   return null;
 }
@@ -553,14 +616,14 @@ function bbColor(n){ if(n.kind!=="wallet") return "#5b648f"; if(n.cluster) retur
 function renderBubble(){
   var c=$("#bubbles"); if(!c) return; c.textContent="";
   var src=bbSource(), h=el("h3"); h.appendChild(el("span",null,"Bubblemap")); h.appendChild(el("span",null,src?(src.fallback?"top holders":"top "+src.nodes.filter(function(x){return x.kind==="wallet"}).length+" wallets"):"")); c.appendChild(h);
-  if(!src){ c.appendChild(el("div","err",(BB.err?"Bubble map unavailable right now.":"Building bubble map…"))); if(!BB.err){ var sk=el("div","skel"); sk.style.height="200px"; c.appendChild(sk) } return }
+  if(!src){ if(BB.err){ c.appendChild(el("div","err","Bubble map unavailable right now.")); var rb2=el("button","btn","Retry"); rb2.onclick=function(){ BB.started=false; BB.err=false; BB.retry=0; renderBubble(); loadBubble() }; var wr=el("div","btns"); wr.style.justifyContent="center"; wr.appendChild(rb2); c.appendChild(wr) } else { var sk=el("div","skel"); sk.style.height="220px"; c.appendChild(sk); c.appendChild(el("div","cmeta","Building bubble map…")) } return }
   bbLayout(src);
   var wal=src.nodes.filter(function(x){return x.kind==="wallet"}), st=el("div","row4"); 
   function cell(k,v,s){ var x=el("div","cell"); x.appendChild(el("div","k",k)); x.appendChild(el("div","v",v)); if(s) x.appendChild(el("div","s",s)); st.appendChild(x) }
   var cls2=(src.clusters||[]).slice().sort(function(a,b){return b.pct-a.pct});
   cell("Top 10",(src.top10!=null?src.top10.toFixed(1):"—")+"%","excl. pools"); cell("Wallets",src.walletPct!=null?src.walletPct.toFixed(1)+"%":"—","shown"); cell("Pools/burn",src.excludedPct!=null?src.excludedPct.toFixed(1)+"%":"—","not counted"); cell("Clusters",src.linksReady?String(cls2.length):"…",cls2.length?"max "+cls2[0].pct.toFixed(1)+"%":"");
   c.appendChild(st);
-  var svg=sv("svg",{viewBox:"0 0 "+BW+" "+BH,width:"100%"}); svg.setAttribute("class","bbsvg");
+  var svg=sv("svg",{viewBox:"0 0 "+BW+" "+BH,width:"100%"}); svg.setAttribute("class","bbsvg"); svg.setAttribute("role","img"); svg.setAttribute("aria-label","Bubble map of the top token holders; tap a bubble for details");
   var gh=sv("g",{}), gl=sv("g",{}), gn=sv("g",{}); svg.appendChild(gh); svg.appendChild(gl); svg.appendChild(gn);
   var halos={}, lines=[], gs={};
   cls2.forEach(function(cl){ var hc=sv("circle",{fill:PAL[(cl.id-1)%PAL.length],"fill-opacity":".07",stroke:PAL[(cl.id-1)%PAL.length],"stroke-opacity":".35","stroke-dasharray":"3 3"}); gh.appendChild(hc); halos[cl.id]=hc });
@@ -572,7 +635,7 @@ function renderBubble(){
     gn.appendChild(g2); gs[n.id]=g2;
     var down=null; g2.addEventListener("pointerdown",function(ev){ ev.preventDefault(); try{g2.setPointerCapture(ev.pointerId)}catch(e){} down={x:ev.clientX,y:ev.clientY,moved:false}; BB.fixed=n });
     g2.addEventListener("pointermove",function(ev){ if(!down) return; if(Math.abs(ev.clientX-down.x)+Math.abs(ev.clientY-down.y)>5) down.moved=true; if(!down.moved) return; var rc=svg.getBoundingClientRect(), sc=BW/rc.width; n.x=Math.max(n.r,Math.min(BW-n.r,(ev.clientX-rc.left)*sc)); n.y=Math.max(n.r,Math.min(BH-n.r,(ev.clientY-rc.top)*sc)); bbTick(4); paint() });
-    g2.addEventListener("pointerup",function(ev){ var mv=down&&down.moved; down=null; BB.fixed=null; if(!mv){ BB.sel=BB.sel===n.id?null:n.id; renderBubble() } else bbTick(30), paint() });
+    g2.addEventListener("pointerup",function(ev){ var mv=down&&down.moved; down=null; BB.fixed=null; if(!mv){ hap("sel"); BB.sel=BB.sel===n.id?null:n.id; renderBubble(); syncBack() } else bbTick(30), paint() });
     g2.addEventListener("pointercancel",function(){ down=null; BB.fixed=null }); });
   function paint(){
     BB.nodes.forEach(function(n){ gs[n.id].setAttribute("transform","translate("+n.x.toFixed(1)+","+n.y.toFixed(1)+")") });
@@ -582,26 +645,163 @@ function renderBubble(){
   var fo=BB.focus; if(fo||BB.sel){ BB.nodes.forEach(function(n){ var on=(!fo||n.cluster===fo)&&(!BB.sel||true); gs[n.id].style.opacity=(fo&&n.cluster!==fo)?".25":"1" }); }
   if(BB.sel&&gs[BB.sel]){ gs[BB.sel].firstChild.setAttribute("stroke","#fff"); gs[BB.sel].firstChild.setAttribute("stroke-width","3") }
   paint(); c.appendChild(svg);
-  if(cls2.length){ var lg=el("div","bblegend"); cls2.forEach(function(cl){ var chip=el("span","bbchip"+(BB.focus===cl.id?" on":"")); var dot=el("i"); dot.style.background=PAL[(cl.id-1)%PAL.length]; chip.appendChild(dot); chip.appendChild(document.createTextNode(cl.size+" wallets · "+cl.pct.toFixed(1)+"%")); chip.onclick=function(){ BB.focus=BB.focus===cl.id?null:cl.id; renderBubble() }; lg.appendChild(chip) }); c.appendChild(lg) }
+  if(cls2.length){ var lg=el("div","bblegend"); cls2.forEach(function(cl){ var chip=el("span","bbchip"+(BB.focus===cl.id?" on":"")); var dot=el("i"); dot.style.background=PAL[(cl.id-1)%PAL.length]; chip.appendChild(dot); chip.appendChild(document.createTextNode(cl.size+" wallets · "+cl.pct.toFixed(1)+"%")); chip.onclick=function(){ hap("sel"); BB.focus=BB.focus===cl.id?null:cl.id; renderBubble() }; lg.appendChild(chip) }); c.appendChild(lg) }
   var det=el("div","bbdet"); var sel=null; BB.nodes.forEach(function(n){ if(n.id===BB.sel) sel=n });
   if(sel){ var ttl=el("div","bbt"); ttl.appendChild(el("b","mono",sel.short)); ttl.appendChild(document.createTextNode(" · "+sel.pct.toFixed(2)+"% of supply")); if(sel.tag==="dev") ttl.appendChild(el("span","tag","DEV")); det.appendChild(ttl);
     if(sel.kind!=="wallet") det.appendChild(el("div","cmeta",(sel.label||sel.kind)+" — not counted in concentration"));
     if(sel.cluster){ var ci2=null; cls2.forEach(function(x){ if(x.id===sel.cluster) ci2=x }); if(ci2) det.appendChild(el("div","cmeta","Cluster "+ci2.id+": "+ci2.size+" linked wallets hold "+ci2.pct.toFixed(1)+"% together")) }
     var nl=0,sl=0; BB.links.forEach(function(l){ if(l.a===sel||l.b===sel){ nl++; if(l.d) sl++ } }); if(src.linksReady) det.appendChild(el("div","cmeta",nl?(nl+" link"+(nl>1?"s":"")+" to other holders ("+sl+" direct transfer/funding)"):"No links to other top holders"));
-    var bt=el("div","bbbtn"); var b1=el("button","btn","📋 Copy"); b1.onclick=function(){ copy(sel.id) }; var b2=el("button","btn","Solscan ↗"); b2.onclick=function(){ openLink("https://solscan.io/account/"+sel.id) }; bt.appendChild(b1); bt.appendChild(b2); det.appendChild(bt) }
+    var bt=el("div","bbbtn"); var b1=el("button","btn","📋 Copy"); b1.onclick=function(){ copy(sel.id) }; var b2=el("button","btn","Solscan ↗"); b2.onclick=function(){ openLink("https://solscan.io/account/"+sel.id) }; var b3=el("button","btn","Close"); b3.onclick=function(){ BB.sel=null; renderBubble(); syncBack() }; bt.appendChild(b1); bt.appendChild(b2); bt.appendChild(b3); det.appendChild(bt) }
   else det.appendChild(el("div","cmeta","Tap a bubble for details · drag to move · tap a cluster chip to focus it"));
   c.appendChild(det);
   var note=src.fallback?"Links & clusters need the Den server — showing top holders only.":(!src.linksReady?"Scanning transfers between wallets… links appear shortly.":(src.complete===false?"Top holders only (very large holder base) — clusters may be partial.":"Lines = direct transfers/funding between holders; faint dashed = shared group transactions. Bubble size = % of supply."));
   c.appendChild(el("div","cmeta",note));
 }
 
-function start(){
-  if(!mint){ var m=$("#main"); var c=el("div","card"); c.appendChild(el("h3",null,"Paste a Solana token address")); var i=el("input","mint mono"); i.placeholder="Mint / CA…"; i.autocapitalize="off"; i.spellcheck=false; c.appendChild(i);
-    var b=el("button","btn pri","📊 Show stats"); b.style.marginTop="10px"; b.onclick=function(){var v=i.value.trim(); if(B58.test(v)){ mint=v; history.replaceState(null,"","?mint="+v); m.textContent=""; start() } else toast("Not a valid address")}; c.appendChild(b); m.appendChild(c); return }
-  $("#main").textContent=""; var sk=el("div","card"); for(var k=0;k<4;k++){var s=el("div","skel"); s.style.margin="10px 0"; sk.appendChild(s)} $("#main").appendChild(sk);
-  load(); clearInterval(timer); timer=setInterval(function(){ if(!document.hidden) load() },30000);
+
+/* ---------- navigation, landing, search ---------- */
+var navDepth=0, gen=0, failN=0, searching=false;
+function hap(k){ try{ var h=tg&&tg.HapticFeedback; if(!h) return; if(k==="sel") h.selectionChanged(); else if(k==="ok") h.notificationOccurred("success"); else if(k==="err") h.notificationOccurred("error"); else h.impactOccurred(k==="med"?"medium":"light") }catch(e){} }
+function syncBack(){ if(!tg||!tg.BackButton) return; var sh=!!(BB&&BB.sel)||navDepth>0||searching; try{ if(sh) tg.BackButton.show(); else tg.BackButton.hide() }catch(e){} }
+if(tg&&tg.BackButton){ try{ tg.BackButton.onClick(function(){ hap("light"); if(BB.sel){ BB.sel=null; renderBubble(); syncBack(); return } if(navDepth>0){ history.back(); return } if(searching||mint){ goHome(false) } }) }catch(e){} }
+var DEF_T="Degen Den Stats · Solana token stats, signals & bubble map", DEF_D="Paste a Solana contract address or ticker: price, liquidity, holders, green lights, red flags and a bubble map of the top wallets.";
+function setMeta(t,desc,img){ document.title=t; function s(sel,v){ var e=document.querySelector(sel); if(e&&v) e.setAttribute("content",v) }
+  s('meta[property="og:title"]',t); s('meta[name="twitter:title"]',t); s('meta[name="description"]',desc); s('meta[property="og:description"]',desc); s('meta[name="twitter:description"]',desc);
+  if(img){ s('meta[property="og:image"]',img); s('meta[name="twitter:image"]',img) } s('meta[property="og:url"]',"https://den.cjandren.com/"+(mint?"?mint="+mint:"")) }
+function setPageMeta(d){ setMeta("$"+(d.symbol||"?")+" · "+usd(d.marketCap)+" MC · Degen Den Stats","$"+(d.symbol||"?")+" on Solana: price "+price(d.priceUsd)+", liquidity "+usd(d.liquidityUsd)+", 24h volume "+usd(d.volume.h24)+". Green lights, red flags, holders and a bubble map.",(d.image&&/^https:\/\//.test(d.image))?d.image:"https://den.cjandren.com/fox.png") }
+function layoutCols(m){
+  var cols=el("div","cols"), L=el("div","col"), R=el("div","col"), ord={signals:1,cacard:2,chartcard:3,statscard:4,momcard:5,bubbles:6,holders:7,poolcard:8,linkscard:9}, left={chartcard:1,bubbles:1,holders:1};
+  Object.keys(ord).forEach(function(id){ var e=document.getElementById(id); if(!e) return; e.style.order=ord[id]; (left[id]?L:R).appendChild(e) });
+  cols.appendChild(L); cols.appendChild(R); var h=m.firstChild; m.insertBefore(cols,h?h.nextSibling:null);
 }
+function ensureLW(cb){
+  if(window.LightweightCharts){ cb(); return }
+  if(ensureLW.q){ ensureLW.q.push(cb); return } ensureLW.q=[cb];
+  var s=document.createElement("script"); s.src="lightweight-charts.js";
+  s.onload=function(){ var q=ensureLW.q; ensureLW.q=null; q.forEach(function(f){ try{f()}catch(e){} }) };
+  s.onerror=function(){ ensureLW.q=null; var b=$("#chart"); if(b){ b.textContent=""; b.appendChild(el("div","err","Chart failed to load.")); var rb=el("button","btn","Retry"); rb.onclick=function(){ b.textContent=""; ensureLW(buildChart) }; b.appendChild(rb) } };
+  document.head.appendChild(s);
+}
+function resetState(){
+  gen++; clearInterval(timer); timer=null; data=null; if(chart){ try{chart.remove()}catch(e){} chart=null } series=null; vol=null; athLine=null;
+  SG={started:false,sig:null}; BB={started:false,b:null,err:false,sel:null,focus:null,key:"",nodes:null,links:null,fallback:false};
+  holdCache={mint:null}; athCache={mint:null,t:0,best:null}; busy=false; failN=0; searching=false;
+}
+function openMint(m,push){ hap("light"); resetState(); mint=m; if(push!==false){ navDepth++; history.pushState({d:navDepth},"","?mint="+m) } var q=$("#q"); if(q){ q.value=""; q.blur() } window.scrollTo(0,0); start() }
+function goHome(push){ resetState(); mint=null; if(push!==false){ navDepth++; history.pushState({d:navDepth},"","./") } window.scrollTo(0,0); start() }
+window.addEventListener("popstate",function(e){ navDepth=(e.state&&e.state.d)||0; var q=new URLSearchParams(location.search).get("mint"); resetState(); mint=(q&&B58.test(q))?q:null; start() });
+function skelRows(n){ var w=el("div"); for(var i=0;i<n;i++){ var s=el("div","skel"); s.style.height="38px"; s.style.margin="8px 0"; w.appendChild(s) } return w }
+function showLoading(msg){ var m=$("#main"); m.textContent=""; $("#app").className="wrap tok"; var c=el("div","card"); if(msg) c.appendChild(el("div","srcnote",msg)); for(var k=0;k<4;k++){ var s=el("div","skel"); s.style.margin="12px 0"; s.style.height=k===0?"56px":"16px"; c.appendChild(s) } m.appendChild(c) }
+function errCard(icon,title,msg,btns){ var c=el("div","card errcard"); c.setAttribute("role","alert"); c.appendChild(el("div","big",icon)); c.appendChild(el("h2",null,title)); c.lastChild.style.margin="6px 0 0"; c.appendChild(el("p",null,msg)); var b=el("div","btns"); btns.forEach(function(x){ var e=el("button","btn"+(x[2]?" pri":""),x[0]); e.onclick=x[1]; b.appendChild(e) }); c.appendChild(b); return c }
+function loadError(e){
+  var m=$("#main"); m.textContent=""; var off=(navigator.onLine===false), nf=(e&&e.status===404);
+  var msg=off?"You're offline. Check your connection and try again.":(nf?"No Solana pair found for that address. Double-check the CA, or search by ticker.":(e&&e.message==="rate"?"Slow down a sec, then try again.":"The data sources didn't answer. This is usually temporary."));
+  m.appendChild(errCard(nf?"🔍":"🦊",nf?"Token not found":"Couldn't load stats",msg,[["Try again",function(){ failN=0; busy=false; showLoading(); load() },true],["Search another",function(){ goHome() }]]));
+  syncBack();
+}
+function fmtIso(iso){ if(!iso) return ""; var t=Date.parse(iso); if(!t) return ""; var s=(Date.now()-t)/1000; return s>0?age(s):"" }
+function tokRow(it){
+  var a=el("a","crow"); a.href="?mint="+it.mint; var sym=String(it.symbol||"?");
+  a.appendChild(el("span","av",sym.replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase()||"?"));
+  var mid=el("span","cmid"); mid.appendChild(el("span","cs","$"+sym)); var sub=[]; if(it.name) sub.push(it.name); var ag=fmtIso(it.ts); if(ag) sub.push(ag==="0m"?"just launched":ag+" old"); mid.appendChild(el("span","cn",sub.join(" · "))); a.appendChild(mid);
+  var rt=el("span","crt"); rt.appendChild(el("span","cv",it.mc!=null?usd(it.mc):(it.liq!=null?"liq "+usd(it.liq):"—"))); if(it.chg!=null) rt.appendChild(el("span","cc "+cls(it.chg),pct(it.chg)+" 24h")); else if(it.liq!=null&&it.mc!=null) rt.appendChild(el("span","cc","liq "+usd(it.liq))); a.appendChild(rt);
+  a.onclick=function(e){ if(e.metaKey||e.ctrlKey||e.shiftKey||e.button===1) return; e.preventDefault(); openMint(it.mint) };
+  return a;
+}
+function pickRow(p){
+  var a=el("a","crow"); a.href="?mint="+p.mint; var sym=String(p.symbol||"?");
+  a.appendChild(el("span","av",sym.replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase()||"?"));
+  var mid=el("span","cmid"); mid.appendChild(el("span","cs","$"+sym)); mid.appendChild(el("span","cn","Scout score "+p.score+" · "+ago(p.t))); a.appendChild(mid);
+  var rt=el("span","crt"); var mu=p.mult; rt.appendChild(el("span","cv "+(mu==null?"":(mu>=1?"up":"down")),mu==null?"—":mu.toFixed(2)+"x")); if(p.peakMult!=null) rt.appendChild(el("span","cc","peak "+p.peakMult.toFixed(2)+"x")); a.appendChild(rt);
+  a.onclick=function(e){ if(e.metaKey||e.ctrlKey||e.shiftKey||e.button===1) return; e.preventDefault(); openMint(p.mint) };
+  return a;
+}
+function parseGT(j){ var toks={}; ((j&&j.included)||[]).forEach(function(x){ if(x.type==="token") toks[x.id]=x.attributes||{} }); var out=[],seen={};
+  ((j&&j.data)||[]).forEach(function(p){ var a=p.attributes||{}, id=((((p.relationships||{}).base_token||{}).data)||{}).id||""; if(id.indexOf("solana_")!==0) return; var mt=id.slice(7); if(!B58.test(mt)||seen[mt]) return; seen[mt]=1; var t=toks[id]||{}, pc=a.price_change_percentage||{};
+    out.push({mint:mt,symbol:String(t.symbol||(a.name||"?").split(" / ")[0]).slice(0,14),name:String(t.name||"").slice(0,40),mc:num(a.market_cap_usd)||num(a.fdv_usd),liq:num(a.reserve_in_usd),vol:num((a.volume_usd||{}).h24),chg:num(pc.h24),ts:a.pool_created_at}) });
+  return out.slice(0,12) }
+function homeCard(title,sub,cls2){ var c=el("div","card"+(cls2?" "+cls2:"")); var h=el("h3"); h.appendChild(el("span",null,title)); if(sub) h.appendChild(el("span",null,sub)); c.appendChild(h); var b=el("div","list"); b.appendChild(skelRows(4)); c.appendChild(b); return c }
+function fillList(card,items,build,empty){ var b=card.querySelector(".list"); b.textContent=""; if(!items||!items.length){ b.appendChild(el("div","srcnote",empty||"Nothing to show right now.")); return } items.slice(0,8).forEach(function(x){ b.appendChild(build(x)) }) }
+function loadHome(cards){
+  var g0=gen, cached=lsGet("dd_home"), fresh=cached&&Date.now()-cached.t<90000;
+  function paint(h){ if(g0!==gen||mint) return; if(h.picks&&h.picks.length){ cards.picks.hidden=false; fillList(cards.picks,h.picks,pickRow) } else cards.picks.hidden=true; fillList(cards.trend,h.trending,tokRow,"Trending list unavailable right now."); fillList(cards.fresh,h.new,tokRow,"New pairs unavailable right now.") }
+  function direct(base){ var h=base||{trending:[],new:[],picks:[]}, n=0;
+    function done(){ if(++n===2){ if(h.trending.length||h.new.length) lsSet("dd_home",{t:Date.now(),v:h}); paint(h) } }
+    getJSON(GT+"/trending_pools?include=base_token&page=1").then(function(j){ if(!h.trending.length) h.trending=parseGT(j) }).catch(function(){}).then(done);
+    getJSON(GT+"/new_pools?include=base_token&page=1").then(function(j){ if(!h.new.length) h.new=parseGT(j) }).catch(function(){}).then(done) }
+  if(fresh){ paint(cached.v); return }
+  if(cached&&cached.v) paint(cached.v);
+  apiGet("home").then(function(h){ if(!h||!((h.trending||[]).length&&(h.new||[]).length)) return direct({trending:(h&&h.trending)||[],new:(h&&h.new)||[],picks:(h&&h.picks)||[]}); lsSet("dd_home",{t:Date.now(),v:h}); paint(h) }).catch(function(){ direct(null) });
+}
+function renderHome(){
+  var m=$("#main"); m.textContent=""; $("#app").className="wrap home"; document.body.classList.add("is-home"); setMeta(DEF_T,DEF_D,"https://den.cjandren.com/fox.png");
+  var hero=el("section","hero"); var fx=el("div","herofox"); var im=el("img"); im.src="fox.png"; im.alt="Degen Den fox"; im.width=132; im.height=132; fx.appendChild(im); hero.appendChild(fx);
+  hero.appendChild(el("h1",null,"DEGEN DEN")); hero.appendChild(el("p","tag1","Full stats, green lights, red flags and a bubble map for any Solana token."));
+  var f=el("form","bigsearch"); f.setAttribute("role","search"); var i=el("input"); i.type="search"; i.id="hq"; i.placeholder="Paste a CA or $ticker"; i.autocomplete="off"; i.autocapitalize="off"; i.spellcheck=false; i.setAttribute("aria-label","Search by contract address or ticker"); i.setAttribute("enterkeyhint","search");
+  var b=el("button","btn pri","Search"); b.type="submit"; f.appendChild(i); f.appendChild(b); f.onsubmit=function(e){ e.preventDefault(); doSearch(i.value) }; hero.appendChild(f);
+  var act=el("div","heroact"); if(!inTG){ var tgb=el("a","btn","✈️ Open in Telegram"); tgb.href="https://t.me/SCOUT_alpha_AI"; tgb.rel="noopener"; tgb.onclick=function(e){ e.preventDefault(); openLink("https://t.me/SCOUT_alpha_AI") }; act.appendChild(tgb) } hero.appendChild(act);
+  m.appendChild(hero);
+  var grid=el("div","homegrid"); var cards={picks:homeCard("Scout Alpha Watch","recent picks","span2"),trend:homeCard("Trending on Solana","24h"),fresh:homeCard("New pairs","just launched")}; cards.picks.hidden=true;
+  grid.appendChild(cards.picks); grid.appendChild(cards.trend); grid.appendChild(cards.fresh); m.appendChild(grid);
+  m.appendChild(el("div","foot","Degen Den · Scout · Read-only data, not financial advice. DYOR."));
+  loadHome(cards);
+  if(!inTG&&matchMedia&&matchMedia("(hover:hover)").matches) setTimeout(function(){ if(!mint&&i) i.focus() },50);
+}
+function doSearch(raw){
+  var q=(raw||"").trim().replace(/^\$/,""); if(!q) return;
+  if(B58.test(q)){ openMint(q); return }
+  hap("light"); searching=true; var g0=gen, m=$("#main"); m.textContent=""; $("#app").className="wrap home"; document.body.classList.remove("is-home");
+  var c=el("div","card"); var h=el("h3"); h.appendChild(el("span",null,"Results for “"+q.slice(0,32)+"”")); c.appendChild(h); var box=el("div"); box.appendChild(skelRows(4)); c.appendChild(box); m.appendChild(c); syncBack();
+  function fail(msg){ box.textContent=""; box.appendChild(errCard("🔍",msg[0],msg[1],[["Try again",function(){ doSearch(q) },true],["Home",function(){ goHome(false) }]])) }
+  getJSON(DEX+"/latest/dex/search?q="+encodeURIComponent(q)).then(function(d){
+    if(g0!==gen||!searching) return; var by={};
+    ((d&&d.pairs)||[]).forEach(function(p){ if(p.chainId!=="solana"||!p.baseToken) return; var k=p.baseToken.address; if(!B58.test(k)) return; var liq=(p.liquidity||{}).usd||0; if(!by[k]||liq>by[k].liq) by[k]={mint:k,symbol:p.baseToken.symbol,name:p.baseToken.name,mc:num(p.marketCap)||num(p.fdv),liq:liq,chg:num((p.priceChange||{}).h24),ts:p.pairCreatedAt?new Date(p.pairCreatedAt).toISOString():null} });
+    var ql=q.toLowerCase(), arr=Object.keys(by).map(function(k){ return by[k] }); arr.sort(function(a,b){ var ea=String(a.symbol).toLowerCase()===ql?1:0, eb=String(b.symbol).toLowerCase()===ql?1:0; return (eb-ea)||(b.liq-a.liq) });
+    if(arr.length===1){ openMint(arr[0].mint); return }
+    if(!arr.length){ fail(["No Solana token found","Nothing matched “"+q.slice(0,32)+"”. Paste the full contract address, or try a ticker like $BONK."]); return }
+    box.textContent=""; arr.slice(0,10).forEach(function(x){ box.appendChild(tokRow(x)) }); box.appendChild(el("div","srcnote","Ticker names aren't unique — check the market cap and age, or paste the CA."));
+  }).catch(function(){ if(g0===gen&&searching) fail(["Search unavailable","DexScreener didn't answer. Try again in a moment, or paste a contract address."]) });
+}
+function lazyBubble(){
+  var g0=gen, c=$("#bubbles"); if(!c) return; function go(){ if(g0===gen) loadBubble() }
+  if("IntersectionObserver" in window){ var io=new IntersectionObserver(function(es){ if(es[0]&&es[0].isIntersecting){ io.disconnect(); go() } },{rootMargin:"700px"}); io.observe(c); setTimeout(function(){ io.disconnect(); go() },4000) } else setTimeout(go,1500);
+}
+function load(manual){
+  if(!mint||busy) return;
+  var g0=gen; busy=true;
+  if(manual){ toast("Refreshing…"); hap("sel") }
+  core(tf).then(function(c){
+    if(g0!==gen) return;
+    var first=!data, keep=data; data=c; failN=0;
+    if(keep){ data.ath=keep.ath; data.holders=keep.holders; data.pump=keep.pump }
+    if(first||manual||!$("#chart")){ render(); renderSignals(); renderBubble(); setTimeout(function(){ if(g0===gen) loadSignals() },400); lazyBubble() } else setCandles();
+    var jobs=[
+      fetchAth(data).then(function(a){ data.ath=a }).catch(function(){ data.ath=data.ath||null }),
+      fetchHolders(data).then(function(h){ data.holders=h }).catch(function(){}),
+      fetchPump().then(function(p){ data.pump=p }).catch(function(){})
+    ];
+    return Promise.all(jobs).then(function(){ if(g0!==gen) return; busy=false; fillSections(); setCandles() });
+  }).catch(function(e){
+    if(g0!==gen) return; busy=false;
+    if(!data){ if(failN<2&&!(e&&e.status===404)&&navigator.onLine!==false){ failN++; showLoading("Having trouble reaching the data sources… retrying ("+failN+"/2)"); setTimeout(function(){ if(g0===gen) load() },2000*failN); return } loadError(e) }
+    else if(manual) toast("Refresh failed — try again");
+  });
+}
+function start(){
+  document.body.classList.toggle("is-home",!mint);
+  if(!mint){ renderHome(); syncBack(); return }
+  document.body.classList.remove("is-home"); showLoading();
+  load(); clearInterval(timer); timer=setInterval(function(){ if(!document.hidden) load() },30000); syncBack();
+}
+$("#sf").onsubmit=function(e){ e.preventDefault(); var q=$("#q"); doSearch(q.value) };
+$("#brand").onclick=function(e){ e.preventDefault(); if(mint||searching) goHome() };
+document.addEventListener("keydown",function(e){
+  var t=e.target&&e.target.tagName, typing=(t==="INPUT"||t==="TEXTAREA");
+  if(e.key==="/"&&!typing&&!e.metaKey&&!e.ctrlKey){ e.preventDefault(); var q=$("#hq")||$("#q"); if(q){ q.focus(); q.select() } }
+  else if(e.key==="Escape"){ if(BB.sel){ BB.sel=null; renderBubble(); syncBack() } else if(typing) e.target.blur() }
+});
 document.addEventListener("visibilitychange",function(){ if(!document.hidden&&mint&&data) load() });
+var q0=new URLSearchParams(location.search).get("mint"); if(!mint&&q0&&B58.test(q0)) mint=q0;
 start();
 })();
 </script></body></html>
