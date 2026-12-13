@@ -498,6 +498,10 @@ function hcGrowth(c){
   var old=null; for(var i=0;i<h.length;i++){ if(now-h[i][0]>=600000){ old=h[i]; break } }
   if(!old||!old[1]) return null; return {pct:(c/old[1]-1)*100,mins:Math.round((now-old[0])/60000),from:old[1]};
 }
+function hc0(){ var S=SG.sig||{}, H=data&&data.holders, B=(BB.b&&!BB.fallback)?BB.b:null; return S.holders||(H&&H.count)||(B&&B.holderTotal)||null }
+function insiderLevel(S,hc){ var I=S.insiderInfo; if(!S.insiders||!I) return null;
+  if(I.pct<5&&(hc||0)>=1000) return "neutral"; return "red" }
+function insiderText(S){ var I=S.insiderInfo; return "RugCheck found "+I.networks+" linked insider network"+(I.networks>1?"s":"")+" ("+I.wallets+" wallets) holding "+I.pct.toFixed(1)+"% of supply"+(I.networks>1?", largest group "+I.largestPct.toFixed(1)+"%":"") }
 function computeSignals(){
   var d=data, G=[], R=[], N=[], S=SG.sig||{}, B=(BB.b&&!BB.fallback)?BB.b:null, H=d.holders, P=d.pump;
   function g(t){G.push(t)} function r(t,crit){R.push({t:t,crit:!!crit})} function n(t){N.push(t)}
@@ -520,7 +524,7 @@ function computeSignals(){
   if(S.freezeRevoked===true) g("Freeze authority revoked"); else if(S.freezeRevoked===false) r("Freeze authority active — wallets can be frozen",true); else n("Freeze authority");
   if(S.rugged) r("RugCheck marks this token as rugged",true);
   if(S.transferFee) r("Token charges a transfer fee",false);
-  if(S.insiders) r("Linked insider wallets detected"+(S.insiderNetworks?" ("+S.insiderNetworks+" network"+(S.insiderNetworks>1?"s":"")+")":""));
+  var INS=insiderLevel(S,hc0()); if(INS==="red") r(insiderText(S),!!(S.insiderInfo&&S.insiderInfo.pct>=15)); else if(INS==="neutral") n(insiderText(S)); else if(S.insiders) r("Linked insider wallets detected"+(S.insiderNetworks?" ("+S.insiderNetworks+" network"+(S.insiderNetworks>1?"s":"")+")":""));
   (S.risks||[]).forEach(function(x){ if(x.level==="danger"&&!/mint|freeze|lp|liquidity/i.test(x.name||"")) r("RugCheck: "+x.name+(x.value?" ("+x.value+")":"")) });
   // dev %
   var dev=(H&&H.dev!=null)?H.dev:null; if(dev==null&&B){ B.nodes.forEach(function(x){ if(x.tag==="dev") dev=x.pct }); }
@@ -547,9 +551,10 @@ function computeSignals(){
   var dl=P&&P.dev; if(dl){ if(dl.status==="ok"&&dl.athMc!=null){ if(dl.athMc>=30000) g("Dev's last coin $"+dl.symbol+" hit "+usd(dl.athMc)+" MC"); else if(dl.athMc<8000) r("Dev's last coin $"+dl.symbol+" topped out at "+usd(dl.athMc)); else n("Dev's last coin $"+dl.symbol+" peaked "+usd(dl.athMc)) } else if(dl.status==="first") n("Dev's first coin") }
   // socials
   var sc=Object.keys(d.socials||{}).length+(d.websites&&d.websites.length?1:0); if(sc>=2) g("Has socials/site ("+sc+" links)"); else if(sc===1) n("Only 1 social link"); else r("No socials or website listed");
-  // bubble map clusters
-  if(B&&B.linksReady&&hc>50000){ n("Linked wallets (huge holder base: top wallets are likely exchanges/protocols)") } else if(B&&B.linksReady){ var cl=(B.clusters||[]).slice().sort(function(a,b){return b.pct-a.pct}); if(cl.length&&cl[0].pct>=15) r(cl[0].size+" linked wallets hold "+cl[0].pct.toFixed(1)+"% together",cl[0].pct>=30); else if(cl.length) g("No big linked groups (largest "+cl[0].pct.toFixed(1)+"%, "+cl[0].size+" wallets)"); else g("No linked wallet groups found among top holders");
-    if(cl.length>=3&&cl.reduce(function(s,x){return s+x.pct},0)>=30&&cl[0].pct<15) r(cl.length+" wallet clusters hold "+cl.reduce(function(s,x){return s+x.pct},0).toFixed(0)+"% combined") } else n("Linked wallets (bubble map "+(BB.err?"bubble map unavailable":"scanning…")+")");
+  // bubble map clusters (reconciled with RugCheck insider networks: never say "no linked groups" when RugCheck found insider networks)
+  var insKnown=!!(S.insiders&&S.insiderInfo);
+  if(B&&B.linksReady&&hc>50000){ n("Linked wallets (huge holder base: top wallets are likely exchanges/protocols)") } else if(B&&B.linksReady){ var cl=(B.clusters||[]).slice().sort(function(a,b){return b.pct-a.pct}); if(cl.length&&cl[0].pct>=15) r(cl[0].size+" linked wallets hold "+cl[0].pct.toFixed(1)+"% together",cl[0].pct>=30); else if(insKnown) n("Bubble map: no linked groups among top holders, but RugCheck found linked insider networks"+(cl.length?" (largest group "+cl[0].pct.toFixed(1)+"%)":"")); else if(cl.length) g("No big linked groups (largest "+cl[0].pct.toFixed(1)+"%, "+cl[0].size+" wallets)"); else g("No linked wallet groups found among top holders");
+    if(cl.length>=3&&cl.reduce(function(s,x){return s+x.pct},0)>=30&&cl[0].pct<15) r(cl.length+" wallet clusters hold "+cl.reduce(function(s,x){return s+x.pct},0).toFixed(0)+"% combined") } else if(insKnown){} else n("Linked wallets (bubble map "+(BB.err?"bubble map unavailable":"scanning…")+")");
   // smart wallets
   if(E&&E.smartEarly!=null){ if(E.smartEarly>0) g(E.smartEarly+" smart wallet"+(E.smartEarly>1?"s":"")+" bought early (best hit "+E.smartBest+" past winners)"); }
   if(S.smartHolding>0) g(S.smartHolding+" smart wallet"+(S.smartHolding>1?"s":"")+" among top holders");
@@ -722,9 +727,15 @@ function parseGT(j){ var toks={}; ((j&&j.included)||[]).forEach(function(x){ if(
   return out.slice(0,12) }
 function homeCard(title,sub,cls2){ var c=el("div","card"+(cls2?" "+cls2:"")); var h=el("h3"); h.appendChild(el("span",null,title)); if(sub) h.appendChild(el("span",null,sub)); c.appendChild(h); var b=el("div","list"); b.appendChild(skelRows(4)); c.appendChild(b); return c }
 function fillList(card,items,build,empty){ var b=card.querySelector(".list"); b.textContent=""; if(!items||!items.length){ b.appendChild(el("div","srcnote",empty||"Nothing to show right now.")); return } items.slice(0,8).forEach(function(x){ b.appendChild(build(x)) }) }
+function loadPicks(cards){
+  if(!inTG||!tg||!tg.initData||/github\.io$/.test(location.hostname)) return;
+  var g0=gen;
+  fetch("api/picks",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})}).then(function(r){ return r.ok?r.json():null }).then(function(j){
+    if(g0!==gen||mint||!j||!j.picks||!j.picks.length) return; cards.picks.hidden=false; fillList(cards.picks,j.picks,pickRow) }).catch(function(){});
+}
 function loadHome(cards){
   var g0=gen, cached=lsGet("dd_home"), fresh=cached&&Date.now()-cached.t<90000;
-  function paint(h){ if(g0!==gen||mint) return; if(h.picks&&h.picks.length){ cards.picks.hidden=false; fillList(cards.picks,h.picks,pickRow) } else cards.picks.hidden=true; fillList(cards.trend,h.trending,tokRow,"Trending list unavailable right now."); fillList(cards.fresh,h.new,tokRow,"New pairs unavailable right now.") }
+  function paint(h){ if(g0!==gen||mint) return; fillList(cards.trend,h.trending,tokRow,"Trending list unavailable right now."); fillList(cards.fresh,h.new,tokRow,"New pairs unavailable right now.") }
   function direct(base){ var h=base||{trending:[],new:[],picks:[]}, n=0;
     function done(){ if(++n===2){ if(h.trending.length||h.new.length) lsSet("dd_home",{t:Date.now(),v:h}); paint(h) } }
     getJSON(GT+"/trending_pools?include=base_token&page=1").then(function(j){ if(!h.trending.length) h.trending=parseGT(j) }).catch(function(){}).then(done);
@@ -742,9 +753,11 @@ function renderHome(){
   var act=el("div","heroact"); if(!inTG){ var tgb=el("a","btn","✈️ Open in Telegram"); tgb.href="https://t.me/SCOUT_alpha_AI"; tgb.rel="noopener"; tgb.onclick=function(e){ e.preventDefault(); openLink("https://t.me/SCOUT_alpha_AI") }; act.appendChild(tgb) } hero.appendChild(act);
   m.appendChild(hero);
   var grid=el("div","homegrid"); var cards={picks:homeCard("Scout Alpha Watch","recent picks","span2"),trend:homeCard("Trending on Solana","24h"),fresh:homeCard("New pairs","just launched")}; cards.picks.hidden=true;
-  grid.appendChild(cards.picks); grid.appendChild(cards.trend); grid.appendChild(cards.fresh); m.appendChild(grid);
+  if(!inTG){ var tz=el("div","card span2"); tz.id="pickteaser"; var th=el("h3"); th.appendChild(el("span",null,"Scout Alpha Watch")); th.appendChild(el("span",null,"Telegram only")); tz.appendChild(th); tz.appendChild(el("div","srcnote","⚡ Alpha picks are in the Telegram app.")); var ta=el("a","btn","✈️ Open in Telegram"); ta.href="https://t.me/SCOUT_alpha_AI"; ta.rel="noopener"; ta.style.display="flex"; ta.style.justifyContent="center"; ta.style.marginTop="8px"; ta.onclick=function(e){ e.preventDefault(); openLink("https://t.me/SCOUT_alpha_AI") }; tz.appendChild(ta); tz.hidden=/github\.io$/.test(location.hostname); cards.teaser=tz }
+  grid.appendChild(cards.picks); if(cards.teaser) grid.appendChild(cards.teaser); grid.appendChild(cards.trend); grid.appendChild(cards.fresh); m.appendChild(grid);
   m.appendChild(el("div","foot","Degen Den · Scout · Read-only data, not financial advice. DYOR."));
   loadHome(cards);
+  loadPicks(cards);
   if(!inTG&&matchMedia&&matchMedia("(hover:hover)").matches) setTimeout(function(){ if(!mint&&i) i.focus() },50);
 }
 function doSearch(raw){
